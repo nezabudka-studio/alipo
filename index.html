@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALIPO — электрооборудование и сантехника</title>
+<meta name="description" content="ALIPO — интернет-магазин электрооборудования и сантехники. Кабель и провод, сантехника, трубы и фитинги, отопление, автоматические выключатели, щиты, освещение, электроустановочные изделия. Доставка по России.">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#14181f;--muted:#5d6675;--line:#e3e6eb;--acc:#f5b400;--acc2:#1d3557;--ok:#1a7f4b}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+a{color:inherit}button{font:inherit;cursor:pointer}
+header{background:var(--acc2);color:#fff;position:sticky;top:0;z-index:10}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px}
+.top{display:flex;align-items:center;gap:16px;height:64px}
+.logo{font-weight:800;font-size:24px;letter-spacing:1px;text-decoration:none;display:flex;align-items:center;gap:8px}
+.logo b{background:var(--acc);color:var(--acc2);border-radius:6px;padding:0 6px}
+.search{flex:1;display:flex}.search input{flex:1;padding:10px 12px;border:0;border-radius:6px;font-size:15px}
+.phone{font-weight:600;white-space:nowrap}
+.cartbtn{background:var(--acc);color:var(--acc2);border:0;border-radius:6px;padding:10px 14px;font-weight:700;white-space:nowrap}
+.hero{background:linear-gradient(120deg,#1d3557,#274b78);color:#fff;padding:40px 0}
+.hero h1{margin:0 0 8px;font-size:32px}.hero p{margin:0;color:#cfd8e6;max-width:640px}
+.perks{display:flex;gap:24px;flex-wrap:wrap;margin-top:20px;font-size:14px}.perks span:before{content:"⚡ ";color:var(--acc)}
+.layout{display:grid;grid-template-columns:240px 1fr;gap:24px;padding:24px 16px}
+aside .cat{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px;border-radius:6px;color:var(--ink)}
+aside .cat:hover{background:#eceff3}aside .cat.on{background:var(--acc2);color:#fff}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px;flex-wrap:wrap}
+.bar h2{margin:0;font-size:22px}select{padding:8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column}
+.pic{height:120px;border-radius:8px;background:#eef1f5;display:flex;align-items:center;justify-content:center;font-size:48px;margin-bottom:10px}
+.item h3{font-size:15px;margin:0 0 4px;font-weight:600}.sku{font-size:12px;color:var(--muted)}
+.price{font-size:20px;font-weight:700;margin:10px 0}.price small{font-size:13px;color:var(--muted);font-weight:400}
+.add{margin-top:auto;background:var(--acc2);color:#fff;border:0;border-radius:6px;padding:9px}.add:hover{background:#274b78}
+.drawer{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;z-index:20}.drawer.open{display:block}
+.panel{position:absolute;right:0;top:0;bottom:0;width:min(440px,100%);background:#fff;padding:20px;overflow:auto}
+.row{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}.row .n{flex:1;font-size:14px}
+.qty{display:flex;align-items:center;gap:4px}.qty button{width:28px;height:28px;border:1px solid var(--line);background:#fff;border-radius:4px}
+.total{font-size:20px;font-weight:700;margin:16px 0}
+form label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
+form input,form textarea,form select{width:100%;padding:9px;border:1px solid var(--line);border-radius:6px;font:inherit}
+.primary{width:100%;background:var(--acc);color:var(--acc2);border:0;border-radius:6px;padding:12px;font-weight:700;margin-top:14px}
+.x{float:right;background:none;border:0;font-size:24px}
+.note{background:#fff8e1;border:1px solid #f5d77a;border-radius:6px;padding:8px 10px;font-size:13px;margin-top:10px}
+footer{background:#10151d;color:#aeb6c2;padding:32px 0;margin-top:40px;font-size:14px}
+footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px}footer h4{color:#fff;margin:0 0 8px}
+.ph{background:#ffe08a;color:#000;padding:0 4px;border-radius:3px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ok);color:#fff;padding:10px 16px;border-radius:6px;display:none;z-index:30}
+.burger{display:none}
+@media(max-width:800px){.layout{grid-template-columns:1fr}aside{display:flex;overflow:auto;gap:6px}aside .cat{white-space:nowrap;width:auto}.phone{display:none}.hero h1{font-size:24px}}
+@media(max-width:560px){.top{flex-wrap:wrap;height:auto;padding:10px 0}.search{order:3;flex-basis:100%}}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+  <a class="logo" href="#"><b>A</b>ALIPO</a>
+  <div class="search"><input id="q" placeholder="Поиск: кабель ВВГнг, автомат 16А, смеситель, труба PP-R…"></div>
+  <a class="phone" href="tel:+70000000000"><span class="ph">+7 (000) 000-00-00</span></a>
+  <button class="cartbtn" onclick="openCart()">🛒 <span id="cc">0</span> · <span id="cs">0 ₽</span></button>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <h1>Электрооборудование и сантехника для дома, стройки и производства</h1>
+  <p>Кабель и провод, модульная автоматика, щиты, освещение, сантехника, трубы, фитинги и отопление. Цены для розницы и опта, счёт для юрлиц.</p>
+  <div class="perks"><span>Доставка по России</span><span>Оплата картой и по счёту</span><span>Сертифицированная продукция</span><span>Резка кабеля и труб в размер</span></div>
+</div></section>
+
+<div class="wrap layout">
+  <aside id="cats"></aside>
+  <main>
+    <div class="bar"><h2 id="title">Все товары</h2>
+      <select id="sort"><option value="">По популярности</option><option value="asc">Сначала дешевле</option><option value="desc">Сначала дороже</option></select></div>
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+
+<footer><div class="wrap cols">
+  <div><h4>ALIPO</h4><span class="ph">ООО «Название»</span><br>ИНН <span class="ph">0000000000</span><br>ОГРН <span class="ph">0000000000000</span></div>
+  <div><h4>Контакты</h4><span class="ph">+7 (000) 000-00-00</span><br><span class="ph">info@alipo.ru</span><br><span class="ph">г. Город, ул. Улица, 1</span></div>
+  <div><h4>Покупателям</h4>Доставка и оплата<br>Возврат и гарантия<br><a href="privacy.html">Политика конфиденциальности</a><br><a href="offer.html">Публичная оферта</a></div>
+</div><div class="wrap" style="margin-top:20px">© 2026 ALIPO. Цены на сайте не являются публичной офертой до подтверждения заказа менеджером.</div></footer>
+
+<div class="drawer" id="drawer" onclick="if(event.target===this)closeCart()"><div class="panel">
+  <button class="x" onclick="closeCart()">×</button><h2 style="margin-top:0">Корзина</h2>
+  <div id="lines"></div><div class="total" id="tot"></div>
+  <form id="order" onsubmit="return submitOrder(event)">
+    <h3>Оформление заказа</h3>
+    <label>Покупатель</label><select name="type"><option>Физическое лицо</option><option>Юридическое лицо / ИП</option></select>
+    <label>Имя / название организации *</label><input name="name" required>
+    <label>Телефон *</label><input name="phone" type="tel" required>
+    <label>E-mail *</label><input name="email" type="email" required>
+    <label>Доставка</label><select name="delivery"><option>Самовывоз со склада</option><option>Курьер по городу</option><option>Транспортная компания (СДЭК, ПЭК, Деловые Линии)</option></select>
+    <label>Адрес доставки</label><input name="address">
+    <label>Оплата</label><select name="pay"><option>Банковской картой онлайн (ЮKassa)</option><option>СБП</option><option>Счёт для юрлица</option><option>При получении</option></select>
+    <label>Комментарий</label><textarea name="comment" rows="2"></textarea>
+    <label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input type="checkbox" required style="width:auto;margin-top:3px"> Согласен с офертой и политикой обработки персональных данных</label>
+    <button class="primary">Оформить заказ</button>
+    <div class="note">Менеджер подтвердит наличие и пришлёт ссылку на оплату или счёт.</div>
+  </form>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== НАСТРОЙКИ =====
+const ORDER_EMAIL = "info@alipo.ru";   // куда приходят заказы
+const PAY_URL = "";                    // ссылка на оплату ЮKassa/Т-Банк (если пусто — оплата после звонка менеджера)
+
+const CATS=[["all","Все товары","📦"],["cable","Кабель и провод","🧵"],["auto","Автоматы и УЗО","🔌"],["box","Щиты и боксы","🗄️"],["light","Освещение","💡"],["socket","Розетки и выключатели","🔘"],["plumb","Сантехника","🚿"],["pipes","Трубы и фитинги","🔧"],["heat","Отопление и водонагрев","🔥"],["tools","Крепёж и монтаж","🔩"]];
+const P=[
+["cable","Кабель ВВГнг(А)-LS 3×1,5","ВВГ-315",62,"м"],["cable","Кабель ВВГнг(А)-LS 3×2,5","ВВГ-325",98,"м"],["cable","Кабель ВВГнг(А)-LS 5×6","ВВГ-56",410,"м"],
+["cable","Провод ПуГВ 1×2,5 жёлто-зелёный","ПУГВ-25",28,"м"],["cable","Кабель NYM 3×2,5","NYM-325",115,"м"],["cable","Провод ПВС 3×1,5","ПВС-315",71,"м"],
+["auto","Автомат 1P 16А тип C 4,5кА","AV-1P16",189,"шт"],["auto","Автомат 1P 25А тип C 4,5кА","AV-1P25",199,"шт"],["auto","Автомат 3P 32А тип C 6кА","AV-3P32",890,"шт"],
+["auto","УЗО 2P 40А 30мА тип AC","UZO-240",1250,"шт"],["auto","Дифавтомат 1P+N 16А 30мА","AVDT-16",1490,"шт"],["auto","Реле напряжения 40А","RN-40",1890,"шт"],
+["box","Щит ЩРН-12 навесной IP31","SHRN-12",1150,"шт"],["box","Щит ЩРВ-24 встраиваемый","SHRV-24",2390,"шт"],["box","Бокс КМПн 2/4 IP30","KMP-24",310,"шт"],["box","Щит учётно-распределительный ЩУРн","SHUR",3450,"шт"],
+["light","Светильник LED 36Вт 595×595 офисный","LED-36",1290,"шт"],["light","Прожектор LED 50Вт IP65","PRJ-50",990,"шт"],["light","Лампа LED A60 11Вт E27 4000K","LMP-11",89,"шт"],["light","Светильник ЖКХ с датчиком 12Вт","ZHKH-12",640,"шт"],
+["socket","Розетка 2P+E скрытой установки, белая","RZ-2PE",210,"шт"],["socket","Выключатель 1-клавишный, белый","VK-1",180,"шт"],["socket","Удлинитель 4 гнезда 5м с заземлением","UD-45",790,"шт"],
+["plumb","Смеситель для кухни, однорычажный","SM-K1",2490,"шт"],["plumb","Смеситель для ванны с душевым комплектом","SM-V1",3290,"шт"],["plumb","Унитаз-компакт с сиденьем микролифт","UN-K1",8900,"шт"],["plumb","Раковина 50 см с пьедесталом","RK-50",3450,"шт"],["plumb","Сифон для раковины с переливом","SF-1",390,"шт"],["plumb","Гибкая подводка 1/2\" 60 см","GP-60",190,"шт"],
+["pipes","Труба PP-R PN20 20 мм","PPR-20",58,"м"],["pipes","Труба PP-R PN20 25 мм","PPR-25",89,"м"],["pipes","Труба канализационная 110×1000","KN-110",420,"шт"],["pipes","Труба металлопластиковая 16 мм","MP-16",72,"м"],["pipes","Кран шаровой 1/2\" ВР-ВР","KSH-12",450,"шт"],["pipes","Фильтр грубой очистки 1/2\"","FG-12",520,"шт"],
+["heat","Водонагреватель накопительный 80 л","VN-80",12900,"шт"],["heat","Радиатор биметаллический 500/80, 8 секций","RB-8",6800,"шт"],["heat","Циркуляционный насос 25-40 180","NS-2540",4900,"шт"],["heat","Терморегулятор для тёплого пола","TR-1",1690,"шт"],
+["tools","Лента монтажная перфорированная ЛМ 40×2,0 мм, 10 м","LM-4020",1490,"шт"],["tools","Подрозетник 68×45 мм","PDR-68",9,"шт"],["tools","Гофра ПВХ 20 мм с зондом","GOF-20",14,"м"],["tools","Клеммы Wago-тип 3×(0,2–4) мм²","WG-3",22,"шт"],["tools","Индикаторная отвёртка","IND-1",150,"шт"],["tools","Изолента ПВХ 19мм×20м","IZL-19",65,"шт"]
+].map((a,i)=>({id:i,cat:a[0],name:a[1],sku:a[2],price:a[3],unit:a[4]}));
+
+let cat="all",cart={};
+try{cart=JSON.parse(localStorage.getItem("alipo_cart")||"{}")}catch(e){}
+const rub=n=>n.toLocaleString("ru-RU")+" ₽",icon=c=>CATS.find(x=>x[0]===c)[2];
+function save(){try{localStorage.setItem("alipo_cart",JSON.stringify(cart))}catch(e){}}
+function renderCats(){cats.innerHTML=CATS.map(c=>`<button class="cat ${c[0]===cat?"on":""}" onclick="setCat('${c[0]}')">${c[2]} ${c[1]}</button>`).join("")}
+function setCat(c){cat=c;renderCats();render()}
+function render(){const q=document.getElementById("q").value.toLowerCase().trim();let l=P.filter(p=>(cat==="all"||p.cat===cat)&&(!q||(p.name+p.sku).toLowerCase().includes(q)));
+ if(sort.value)l.sort((a,b)=>sort.value==="asc"?a.price-b.price:b.price-a.price);
+ title.textContent=q?`Поиск: «${q}»`:CATS.find(c=>c[0]===cat)[1];
+ grid.innerHTML=l.map(p=>`<div class="item"><div class="pic">${icon(p.cat)}</div><h3>${p.name}</h3><div class="sku">Арт. ${p.sku}</div><div class="price">${rub(p.price)} <small>/ ${p.unit}</small></div><button class="add" onclick="add(${p.id})">В корзину</button></div>`).join("")||"<p>Ничего не найдено. Позвоните нам — подберём.</p>"}
+function add(id){cart[id]=(cart[id]||0)+(P[id].unit==="м"?(P[id].cat==="cable"?10:4):1);save();upd();toast("Добавлено: "+P[id].name)}
+function chg(id,d){const st=P[id].unit==="м"?(P[id].cat==="cable"?10:1):1;cart[id]=(cart[id]||0)+d*st;if(cart[id]<=0)delete cart[id];save();upd();drawLines()}
+function sum(){return Object.entries(cart).reduce((s,[id,q])=>s+P[id].price*q,0)}
+function upd(){cc.textContent=Object.keys(cart).length;cs.textContent=rub(sum())}
+function drawLines(){const e=Object.entries(cart);lines.innerHTML=e.length?e.map(([id,q])=>`<div class="row"><div class="n">${P[id].name}<br><small>${rub(P[id].price)} / ${P[id].unit}</small></div><div class="qty"><button onclick="chg(${id},-1)">−</button>${q} ${P[id].unit}<button onclick="chg(${id},1)">+</button></div></div>`).join(""):"<p>Корзина пуста</p>";tot.textContent=e.length?"Итого: "+rub(sum()):"";order.style.display=e.length?"block":"none"}
+function openCart(){drawLines();drawer.classList.add("open")}function closeCart(){drawer.classList.remove("open")}
+function toast(t){const el=document.getElementById("toast");el.textContent=t;el.style.display="block";clearTimeout(el._t);el._t=setTimeout(()=>el.style.display="none",1600)}
+function submitOrder(ev){ev.preventDefault();const f=new FormData(order),no="A"+Date.now().toString().slice(-6);
+ const body=`Заказ ${no}\n\n`+Object.entries(cart).map(([id,q])=>`${P[id].sku} ${P[id].name} — ${q} ${P[id].unit} × ${P[id].price} = ${rub(P[id].price*q)}`).join("\n")+`\n\nИтого: ${rub(sum())}\n\n`+[...f.entries()].map(([k,v])=>`${k}: ${v}`).join("\n");
+ location.href=`mailto:${ORDER_EMAIL}?subject=${encodeURIComponent("Заказ "+no+" с сайта alipo.ru")}&body=${encodeURIComponent(body)}`;
+ if(PAY_URL&&f.get("pay").includes("онлайн"))setTimeout(()=>location.href=PAY_URL,800);
+ cart={};save();upd();closeCart();toast("Заказ "+no+" сформирован. Мы свяжемся с вами.");return false}
+document.getElementById("q").oninput=render;sort.onchange=render;renderCats();render();upd();
+</script>
+</body>
+</html>
