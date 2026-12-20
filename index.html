@@ -48,6 +48,11 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr
 .burger{display:none}
 @media(max-width:800px){.layout{grid-template-columns:1fr}aside{display:flex;overflow:auto;gap:6px}aside .cat{white-space:nowrap;width:auto}.phone{display:none}.hero h1{font-size:24px}}
 @media(max-width:560px){.top{flex-wrap:wrap;height:auto;padding:10px 0}.search{order:3;flex-basis:100%}}
+.grp{font-size:12px;text-transform:uppercase;color:var(--muted);margin:14px 12px 4px;letter-spacing:.5px}aside .cat small{color:var(--muted);float:right}aside .cat.on small{color:#cdd6e4}
+.item{position:relative}.item h3,.pic{cursor:pointer}.pic{background:#fff;overflow:hidden}.pic img{max-width:100%;max-height:100%;object-fit:contain}.price s{font-size:14px;color:var(--muted);font-weight:400}
+.badge{position:absolute;top:10px;left:10px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:4px;z-index:1}.badge.new{background:#1a7f4b;color:#fff}.badge.sale{background:#e63946;color:#fff}
+.pv{background:#fff;text-align:center;margin:10px 0}.pv img{max-width:100%;max-height:340px}.spec{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}.spec td{border-bottom:1px solid var(--line);padding:6px 4px}.spec td:first-child{color:var(--muted);width:40%}.docs a{display:inline-block;margin:4px 10px 4px 0;font-size:14px}
+@media(max-width:800px){aside{flex-wrap:nowrap}.grp{display:none}}
 </style>
 </head>
 <body>
@@ -60,7 +65,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr
 
 <section class="hero"><div class="wrap">
   <h1>Электрооборудование и сантехника для дома, стройки и производства</h1>
-  <p>Кабель и провод, модульная автоматика, щиты, освещение, сантехника, трубы, фитинги и отопление. Цены для розницы и опта, счёт для юрлиц.</p>
+  <p>Сантехника Wonzon &amp; Woghand — смесители, душевые системы, полотенцесушители и аксессуары. Кабель, автоматика, щиты и освещение. Цены для розницы и опта, счёт для юрлиц.</p>
   <div class="perks"><span>Доставка по России</span><span>Оплата картой и по счёту</span><span>Сертифицированная продукция</span><span>Резка кабеля и труб в размер</span></div>
 </div></section>
 
@@ -68,8 +73,8 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr
   <aside id="cats"></aside>
   <main>
     <div class="bar"><h2 id="title">Все товары</h2>
-      <select id="sort"><option value="">По популярности</option><option value="asc">Сначала дешевле</option><option value="desc">Сначала дороже</option></select></div>
-    <div class="grid" id="grid"></div>
+      <span id="found" style="color:var(--muted);font-size:14px"></span><select id="subsel"></select><select id="sort"><option value="">По популярности</option><option value="asc">Сначала дешевле</option><option value="desc">Сначала дороже</option></select></div>
+    <div class="grid" id="grid"></div><button id="more" class="primary" style="max-width:320px;display:block;margin:20px auto">Показать ещё</button>
   </main>
 </div>
 
@@ -97,6 +102,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr
     <div class="note">Менеджер подтвердит наличие и пришлёт ссылку на оплату или счёт.</div>
   </form>
 </div></div>
+<div class="drawer" id="pm" onclick="if(event.target===this)closeP()"><div class="panel" style="width:min(620px,100%)"><button class="x" onclick="closeP()">×</button><div id="pbody"></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -104,8 +110,11 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr
 const ORDER_EMAIL = "info@alipo.ru";   // куда приходят заказы
 const PAY_URL = "";                    // ссылка на оплату ЮKassa/Т-Банк (если пусто — оплата после звонка менеджера)
 
-const CATS=[["all","Все товары","📦"],["cable","Кабель и провод","🧵"],["auto","Автоматы и УЗО","🔌"],["box","Щиты и боксы","🗄️"],["light","Освещение","💡"],["socket","Розетки и выключатели","🔘"],["plumb","Сантехника","🚿"],["pipes","Трубы и фитинги","🔧"],["heat","Отопление и водонагрев","🔥"],["tools","Крепёж и монтаж","🔩"]];
-const P=[
+const EL=[["cable","Кабель и провод","🧵"],["auto","Автоматы и УЗО","🔌"],["box","Щиты и боксы","🗄️"],["light","Освещение","💡"],["socket","Розетки и выключатели","🔘"],["pipes","Трубы и фитинги","🔧"],["heat","Отопление и водонагрев","🔥"],["tools","Крепёж и монтаж","🔩"]];
+const SAN=[["Смесители","🚰"],["Душевые системы","🚿"],["Аксессуары для ванной","🧴"],["Полотенцесушители","♨️"],["Унитазы, инсталляции, трапы","🚽"],["Раковины и слив","🫧"]];
+const ICON=Object.fromEntries([...EL.map(c=>[c[0],c[2]]),...SAN]);
+const NAME=Object.fromEntries(EL.map(c=>[c[0],c[1]]));
+let P=[
 ["cable","Кабель ВВГнг(А)-LS 3×1,5","ВВГ-315",62,"м"],["cable","Кабель ВВГнг(А)-LS 3×2,5","ВВГ-325",98,"м"],["cable","Кабель ВВГнг(А)-LS 5×6","ВВГ-56",410,"м"],
 ["cable","Провод ПуГВ 1×2,5 жёлто-зелёный","ПУГВ-25",28,"м"],["cable","Кабель NYM 3×2,5","NYM-325",115,"м"],["cable","Провод ПВС 3×1,5","ПВС-315",71,"м"],
 ["auto","Автомат 1P 16А тип C 4,5кА","AV-1P16",189,"шт"],["auto","Автомат 1P 25А тип C 4,5кА","AV-1P25",199,"шт"],["auto","Автомат 3P 32А тип C 6кА","AV-3P32",890,"шт"],
@@ -113,35 +122,55 @@ const P=[
 ["box","Щит ЩРН-12 навесной IP31","SHRN-12",1150,"шт"],["box","Щит ЩРВ-24 встраиваемый","SHRV-24",2390,"шт"],["box","Бокс КМПн 2/4 IP30","KMP-24",310,"шт"],["box","Щит учётно-распределительный ЩУРн","SHUR",3450,"шт"],
 ["light","Светильник LED 36Вт 595×595 офисный","LED-36",1290,"шт"],["light","Прожектор LED 50Вт IP65","PRJ-50",990,"шт"],["light","Лампа LED A60 11Вт E27 4000K","LMP-11",89,"шт"],["light","Светильник ЖКХ с датчиком 12Вт","ZHKH-12",640,"шт"],
 ["socket","Розетка 2P+E скрытой установки, белая","RZ-2PE",210,"шт"],["socket","Выключатель 1-клавишный, белый","VK-1",180,"шт"],["socket","Удлинитель 4 гнезда 5м с заземлением","UD-45",790,"шт"],
-["plumb","Смеситель для кухни, однорычажный","SM-K1",2490,"шт"],["plumb","Смеситель для ванны с душевым комплектом","SM-V1",3290,"шт"],["plumb","Унитаз-компакт с сиденьем микролифт","UN-K1",8900,"шт"],["plumb","Раковина 50 см с пьедесталом","RK-50",3450,"шт"],["plumb","Сифон для раковины с переливом","SF-1",390,"шт"],["plumb","Гибкая подводка 1/2\" 60 см","GP-60",190,"шт"],
 ["pipes","Труба PP-R PN20 20 мм","PPR-20",58,"м"],["pipes","Труба PP-R PN20 25 мм","PPR-25",89,"м"],["pipes","Труба канализационная 110×1000","KN-110",420,"шт"],["pipes","Труба металлопластиковая 16 мм","MP-16",72,"м"],["pipes","Кран шаровой 1/2\" ВР-ВР","KSH-12",450,"шт"],["pipes","Фильтр грубой очистки 1/2\"","FG-12",520,"шт"],
 ["heat","Водонагреватель накопительный 80 л","VN-80",12900,"шт"],["heat","Радиатор биметаллический 500/80, 8 секций","RB-8",6800,"шт"],["heat","Циркуляционный насос 25-40 180","NS-2540",4900,"шт"],["heat","Терморегулятор для тёплого пола","TR-1",1690,"шт"],
 ["tools","Лента монтажная перфорированная ЛМ 40×2,0 мм, 10 м","LM-4020",1490,"шт"],["tools","Подрозетник 68×45 мм","PDR-68",9,"шт"],["tools","Гофра ПВХ 20 мм с зондом","GOF-20",14,"м"],["tools","Клеммы Wago-тип 3×(0,2–4) мм²","WG-3",22,"шт"],["tools","Индикаторная отвёртка","IND-1",150,"шт"],["tools","Изолента ПВХ 19мм×20м","IZL-19",65,"шт"]
-].map((a,i)=>({id:i,cat:a[0],name:a[1],sku:a[2],price:a[3],unit:a[4]}));
-
-let cat="all",cart={};
-try{cart=JSON.parse(localStorage.getItem("alipo_cart")||"{}")}catch(e){}
-const rub=n=>n.toLocaleString("ru-RU")+" ₽",icon=c=>CATS.find(x=>x[0]===c)[2];
-function save(){try{localStorage.setItem("alipo_cart",JSON.stringify(cart))}catch(e){}}
-function renderCats(){cats.innerHTML=CATS.map(c=>`<button class="cat ${c[0]===cat?"on":""}" onclick="setCat('${c[0]}')">${c[2]} ${c[1]}</button>`).join("")}
-function setCat(c){cat=c;renderCats();render()}
-function render(){const q=document.getElementById("q").value.toLowerCase().trim();let l=P.filter(p=>(cat==="all"||p.cat===cat)&&(!q||(p.name+p.sku).toLowerCase().includes(q)));
+].map(a=>({cat:a[0],name:a[1],sku:a[2],price:a[3],unit:a[4]}));
+let BY={},cat="all",sub="",shown=48,cart={};
+try{cart=JSON.parse(localStorage.getItem("alipo_cart2")||"{}")}catch(e){}
+const rub=n=>n.toLocaleString("ru-RU")+" ₽",esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function index(){BY={};P.forEach(p=>{p.unit=p.unit||"шт";BY[p.sku]=p});Object.keys(cart).forEach(k=>{if(!BY[k])delete cart[k]})}
+function save(){try{localStorage.setItem("alipo_cart2",JSON.stringify(cart))}catch(e){}}
+function cnt(f){return P.filter(f).length}
+function btn(id,label,ic,n){return `<button class="cat ${cat===id?"on":""}" onclick="setCat('${id.replace(/'/g,"\\'")}')">${ic} ${label}${n!=null?` <small>${n}</small>`:""}</button>`}
+function renderCats(){cats.innerHTML=btn("all","Все товары","📦",P.length)+btn("@new","Новинки","✨",cnt(p=>p.b=="new"))+btn("@sale","Акция −30%","🔥",cnt(p=>p.b=="sale"))
+ +'<div class="grp">Сантехника</div>'+SAN.map(c=>btn(c[0],c[0],c[1],cnt(p=>p.cat==c[0]))).join("")
+ +'<div class="grp">Электрика и монтаж</div>'+EL.map(c=>btn(c[0],c[1],c[2])).join("")}
+function setCat(c){cat=c;sub="";shown=48;renderCats();render();window.scrollTo({top:document.querySelector(".layout").offsetTop-70,behavior:"smooth"})}
+function base(){return P.filter(p=>cat==="all"||(cat==="@new"?p.b=="new":cat==="@sale"?p.b=="sale":p.cat===cat))}
+function render(){const q=document.getElementById("q").value.toLowerCase().trim();let l=base();
+ const subs=[...new Set(l.map(p=>p.sub).filter(Boolean))].sort();
+ subsel.innerHTML='<option value="">Все подкатегории</option>'+subs.map(s=>`<option ${s===sub?"selected":""}>${esc(s)}</option>`).join("");subsel.style.display=subs.length>1?"":"none";
+ if(sub)l=l.filter(p=>p.sub===sub);
+ if(q)l=l.filter(p=>(p.name+" "+p.sku+" "+(p.col||"")).toLowerCase().includes(q));
  if(sort.value)l.sort((a,b)=>sort.value==="asc"?a.price-b.price:b.price-a.price);
- title.textContent=q?`Поиск: «${q}»`:CATS.find(c=>c[0]===cat)[1];
- grid.innerHTML=l.map(p=>`<div class="item"><div class="pic">${icon(p.cat)}</div><h3>${p.name}</h3><div class="sku">Арт. ${p.sku}</div><div class="price">${rub(p.price)} <small>/ ${p.unit}</small></div><button class="add" onclick="add(${p.id})">В корзину</button></div>`).join("")||"<p>Ничего не найдено. Позвоните нам — подберём.</p>"}
-function add(id){cart[id]=(cart[id]||0)+(P[id].unit==="м"?(P[id].cat==="cable"?10:4):1);save();upd();toast("Добавлено: "+P[id].name)}
-function chg(id,d){const st=P[id].unit==="м"?(P[id].cat==="cable"?10:1):1;cart[id]=(cart[id]||0)+d*st;if(cart[id]<=0)delete cart[id];save();upd();drawLines()}
-function sum(){return Object.entries(cart).reduce((s,[id,q])=>s+P[id].price*q,0)}
+ title.textContent=q?`Поиск: «${q}»`:(cat==="all"?"Все товары":cat==="@new"?"Новинки":cat==="@sale"?"Акция −30%":NAME[cat]||cat);
+ found.textContent=l.length+" товаров";
+ grid.innerHTML=l.slice(0,shown).map(p=>`<div class="item">${p.b?`<span class="badge ${p.b}">${p.b=="new"?"Новинка":"−30%"}</span>`:""}<div class="pic" onclick="openP('${p.sku}')">${p.img?`<img loading="lazy" src="${esc(p.img)}" alt="">`:ICON[p.cat]||"📦"}</div><h3 onclick="openP('${p.sku}')">${esc(p.name)}</h3><div class="sku">Арт. ${esc(p.sku)}</div><div class="price">${rub(p.price)} ${p.old?`<s>${rub(p.old)}</s>`:""}<small> / ${p.unit}</small></div><button class="add" onclick="add('${p.sku}')">В корзину</button></div>`).join("")||"<p>Ничего не найдено. Позвоните нам — подберём.</p>";
+ more.style.display=l.length>shown?"":"none"}
+function openP(k){const p=BY[k],row=(a,b)=>b?`<tr><td>${a}</td><td>${esc(b)}</td></tr>`:"",lk=(u,t)=>u?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:"";
+ pbody.innerHTML=`<div class="pv">${p.img?`<img src="${esc(p.img)}" alt="">`:`<div class="pic">${ICON[p.cat]||"📦"}</div>`}</div><h2>${esc(p.name)}</h2><div class="sku">Арт. ${esc(p.sku)}${p.sub?" · "+esc(p.sub):""}</div>
+ <div class="price">${rub(p.price)} ${p.old?`<s>${rub(p.old)}</s>`:""}</div>${p.desc?`<p>${esc(p.desc)}</p>`:""}
+ <table class="spec">${row("Коллекция",p.col)}${row("Материал",p.mat)}${row("Цвет",p.color)}${row("Поверхность",p.surf)}${row("Монтаж",p.mount)}${row("Комплектация",p.kit)}${row("Гарантия",p.war)}${row("Страна",p.country)}</table>
+ <div class="docs">${lk(p.man,"📄 Руководство по эксплуатации")} ${lk(p.m3d,"🧊 3D-модель")} ${lk(p.det,"📘 Детальное описание")}</div>
+ <button class="primary" onclick="add('${p.sku}');closeP()">В корзину</button>`;pm.classList.add("open")}
+function closeP(){pm.classList.remove("open")}
+function step(p){return p.unit==="м"?(p.cat==="cable"?10:4):1}
+function add(k){cart[k]=(cart[k]||0)+step(BY[k]);save();upd();toast("Добавлено: "+BY[k].name)}
+function chg(k,d){cart[k]=(cart[k]||0)+d*step(BY[k]);if(cart[k]<=0)delete cart[k];save();upd();drawLines()}
+function sum(){return Object.entries(cart).reduce((s,[k,q])=>s+BY[k].price*q,0)}
 function upd(){cc.textContent=Object.keys(cart).length;cs.textContent=rub(sum())}
-function drawLines(){const e=Object.entries(cart);lines.innerHTML=e.length?e.map(([id,q])=>`<div class="row"><div class="n">${P[id].name}<br><small>${rub(P[id].price)} / ${P[id].unit}</small></div><div class="qty"><button onclick="chg(${id},-1)">−</button>${q} ${P[id].unit}<button onclick="chg(${id},1)">+</button></div></div>`).join(""):"<p>Корзина пуста</p>";tot.textContent=e.length?"Итого: "+rub(sum()):"";order.style.display=e.length?"block":"none"}
+function drawLines(){const e=Object.entries(cart);lines.innerHTML=e.length?e.map(([k,q])=>`<div class="row"><div class="n">${esc(BY[k].name)}<br><small>${rub(BY[k].price)} / ${BY[k].unit}</small></div><div class="qty"><button onclick="chg('${k}',-1)">−</button>${q} ${BY[k].unit}<button onclick="chg('${k}',1)">+</button></div></div>`).join(""):"<p>Корзина пуста</p>";tot.textContent=e.length?"Итого: "+rub(sum()):"";order.style.display=e.length?"block":"none"}
 function openCart(){drawLines();drawer.classList.add("open")}function closeCart(){drawer.classList.remove("open")}
 function toast(t){const el=document.getElementById("toast");el.textContent=t;el.style.display="block";clearTimeout(el._t);el._t=setTimeout(()=>el.style.display="none",1600)}
 function submitOrder(ev){ev.preventDefault();const f=new FormData(order),no="A"+Date.now().toString().slice(-6);
- const body=`Заказ ${no}\n\n`+Object.entries(cart).map(([id,q])=>`${P[id].sku} ${P[id].name} — ${q} ${P[id].unit} × ${P[id].price} = ${rub(P[id].price*q)}`).join("\n")+`\n\nИтого: ${rub(sum())}\n\n`+[...f.entries()].map(([k,v])=>`${k}: ${v}`).join("\n");
+ const body=`Заказ ${no}\n\n`+Object.entries(cart).map(([k,q])=>`${k} ${BY[k].name} — ${q} ${BY[k].unit} × ${BY[k].price} = ${rub(BY[k].price*q)}`).join("\n")+`\n\nИтого: ${rub(sum())}\n\n`+[...f.entries()].map(([a,b])=>`${a}: ${b}`).join("\n");
  location.href=`mailto:${ORDER_EMAIL}?subject=${encodeURIComponent("Заказ "+no+" с сайта alipo.ru")}&body=${encodeURIComponent(body)}`;
  if(PAY_URL&&f.get("pay").includes("онлайн"))setTimeout(()=>location.href=PAY_URL,800);
  cart={};save();upd();closeCart();toast("Заказ "+no+" сформирован. Мы свяжемся с вами.");return false}
-document.getElementById("q").oninput=render;sort.onchange=render;renderCats();render();upd();
+document.getElementById("q").oninput=()=>{shown=48;render()};sort.onchange=render;subsel.onchange=()=>{sub=subsel.value;shown=48;render()};more.onclick=()=>{shown+=48;render()};
+index();renderCats();render();upd();
+fetch("ww.json").then(r=>r.json()).then(d=>{P=d.concat(P);index();renderCats();render();upd()}).catch(()=>{});
 </script>
 </body>
 </html>
