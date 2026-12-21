@@ -112,7 +112,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr
 const ORDER_EMAIL = "info@alipo.ru";   // куда приходят заказы
 const PAY_URL = "";                    // ссылка на оплату ЮKassa/Т-Банк (если пусто — оплата после звонка менеджера)
 
-const EL=[["cable","Кабель и провод","🧵"],["auto","Автоматы и УЗО","🔌"],["box","Щиты и боксы","🗄️"],["light","Освещение","💡"],["socket","Розетки и выключатели","🔘"],["pipes","Трубы и фитинги","🔧"],["heat","Отопление и водонагрев","🔥"],["tools","Крепёж и монтаж","🔩"]];
+const EL=[["cable","Кабель и провод","🧵"],["auto","Автоматы и УЗО","🔌"],["box","Щиты и боксы","🗄️"],["light","Освещение","💡"],["socket","Розетки и выключатели","🔘"],["pipes","Трубы и фитинги","🔧"],["heat","Отопление и водонагрев","🔥"],["tools","Крепёж и монтаж","🔩"],["Измерительный инструмент","Измерительный инструмент","📏"]];
 const SAN=[["Смесители","🚰"],["Душевые системы","🚿"],["Аксессуары для ванной","🧴"],["Полотенцесушители","♨️"],["Унитазы, инсталляции, трапы","🚽"],["Раковины и слив","🫧"],["Обогрев труб","🌡️"]];
 const ICON=Object.fromEntries([...EL.map(c=>[c[0],c[2]]),...SAN]);
 const NAME=Object.fromEntries(EL.map(c=>[c[0],c[1]]));
@@ -137,7 +137,7 @@ function cnt(f){return P.filter(f).length}
 function btn(id,label,ic,n){return `<button class="cat ${cat===id?"on":""}" onclick="setCat('${id.replace(/'/g,"\\'")}')">${ic} ${label}${n!=null?` <small>${n}</small>`:""}</button>`}
 function renderCats(){cats.innerHTML=btn("all","Все товары","📦",P.length)+btn("@new","Новинки","✨",cnt(p=>p.b=="new"))+btn("@sale","Акция −30%","🔥",cnt(p=>p.b=="sale"))
  +'<div class="grp">Сантехника</div>'+SAN.map(c=>btn(c[0],c[0],c[1],cnt(p=>p.cat==c[0]))).join("")
- +'<div class="grp">Электрика и монтаж</div>'+EL.map(c=>btn(c[0],c[1],c[2])).join("")}
+ +'<div class="grp">Электрика, монтаж и инструмент</div>'+EL.map(c=>btn(c[0],c[1],c[2],c[0].includes(" ")?cnt(p=>p.cat==c[0]):null)).join("")}
 function setCat(c){cat=c;sub="";shown=48;renderCats();render();window.scrollTo({top:document.querySelector(".layout").offsetTop-70,behavior:"smooth"})}
 function base(){return P.filter(p=>cat==="all"||(cat==="@new"?p.b=="new":cat==="@sale"?p.b=="sale":p.cat===cat))}
 function render(){const q=document.getElementById("q").value.toLowerCase().trim();let l=base();
@@ -192,7 +192,7 @@ function submitOrder(ev){ev.preventDefault();const f=new FormData(order),btn=ord
 try{if(!sessionStorage.getItem("alipo_ping")){sessionStorage.setItem("alipo_ping",1);sbPost("rpc/ping",{}).catch(()=>{})}}catch(e){}
 document.getElementById("q").oninput=()=>{shown=48;render()};sort.onchange=render;instock.onchange=()=>{shown=48;render()};subsel.onchange=()=>{sub=subsel.value;shown=48;render()};more.onclick=()=>{shown+=48;render()};
 index();renderCats();render();upd();
-Promise.all(["ww.json","heat.json"].map(u=>fetch(u).then(r=>r.json()).catch(()=>[]))).then(([a,b])=>{P=a.concat(b,P);index();renderCats();render();upd()});
+Promise.all(["ww.json","heat.json","measure.json"].map(u=>fetch(u).then(r=>r.json()).catch(()=>[]))).then(([a,b,c])=>{P=a.concat(b,c,P);index();renderCats();render();upd()});
 </script>
 </body>
 </html>
