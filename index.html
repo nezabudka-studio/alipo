@@ -85,7 +85,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr
 <footer><div class="wrap cols">
   <div><h4>ALIPO</h4>Электрооборудование и сантехника<br>Сантехника Wonzon &amp; Woghand</div>
   <div><h4>Контакты</h4><a href="mailto:info@alipo.ru">info@alipo.ru</a><br>Ответим в рабочее время</div>
-  <div><h4>Покупателям</h4>Доставка и оплата<br><a href="#" onclick="openDocs();return false">Каталоги и сертификаты</a><br>Возврат и гарантия<br><a href="privacy.html">Политика конфиденциальности</a><br><a href="offer.html">Публичная оферта</a></div>
+  <div><h4>Покупателям</h4>Доставка и оплата<br><a href="#" onclick="openDocs();return false">Каталоги и сертификаты</a><br>Возврат и гарантия<br><a href="about.html">О компании</a><br><a href="privacy.html">Политика конфиденциальности</a><br><a href="offer.html">Публичная оферта</a></div>
 </div><div class="wrap" style="margin-top:20px">© 2026 ALIPO · ООО «Бизнесмаркет». Цены на сайте не являются публичной офертой до подтверждения заказа менеджером.</div></footer>
 
 <div class="drawer" id="drawer" onclick="if(event.target===this)closeCart()"><div class="panel">
@@ -130,7 +130,7 @@ let P=[
 ["heat","Водонагреватель накопительный 80 л","VN-80",12900,"шт"],["heat","Радиатор биметаллический 500/80, 8 секций","RB-8",6800,"шт"],["heat","Циркуляционный насос 25-40 180","NS-2540",4900,"шт"],["heat","Терморегулятор для тёплого пола","TR-1",1690,"шт"],
 ["tools","Лента монтажная перфорированная ЛМ 40×2,0 мм, 10 м","LM-4020",1490,"шт"],["tools","Подрозетник 68×45 мм","PDR-68",9,"шт"],["tools","Гофра ПВХ 20 мм с зондом","GOF-20",14,"м"],["tools","Клеммы Wago-тип 3×(0,2–4) мм²","WG-3",22,"шт"],["tools","Индикаторная отвёртка","IND-1",150,"шт"],["tools","Изолента ПВХ 19мм×20м","IZL-19",65,"шт"]
 ].map(a=>({cat:a[0],name:a[1],sku:a[2],price:a[3],unit:a[4]}));
-let BY={},cat="all",sub="",shown=48,cart={};
+const CATV="2612211811";let BY={},cat="all",sub="",shown=48,cart={};
 try{cart=JSON.parse(localStorage.getItem("alipo_cart2")||"{}")}catch(e){}
 const rub=n=>n.toLocaleString("ru-RU")+" ₽",esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function index(){BY={};P.forEach(p=>{p.unit=p.unit||"шт";BY[p.sku]=p});Object.keys(cart).forEach(k=>{if(!BY[k])delete cart[k]})}
@@ -161,7 +161,7 @@ function openP(k){const p=BY[k],row=(a,b)=>b?`<tr><td>${a}</td><td>${esc(b)}</td
  pbody.innerHTML=`${gallery(p)}<h2>${esc(p.name)}</h2><div class="sku">Арт. ${esc(p.sku)}${p.sub?" · "+esc(p.sub):""}</div>${av(p,1)}
  <div class="price">${rub(p.price)} ${p.old?`<s>${rub(p.old)}</s>`:""}</div>${p.desc?`<p>${esc(p.desc)}</p>`:""}
  <table class="spec">${row("Коллекция",p.col)}${row("Материал",p.mat)}${row("Цвет",p.color)}${row("Поверхность",p.surf)}${row("Монтаж",p.mount)}${row("Комплектация",p.kit)}${row("Гарантия",p.war)}${row("Страна",p.country)}</table>
- <div class="docs">${lk(p.man,"📄 Руководство по эксплуатации")} ${lk(p.m3d,"🧊 3D-модель")} ${lk(p.det,"📘 Детальное описание")}</div>
+ ${p.u?`<div class="docs"><a href="/p/${esc(p.u)}/">Все характеристики, инструкции и документы →</a></div>`:""}
  <button class="primary" onclick="add('${p.sku}');closeP()">В корзину</button>`;pm.classList.add("open")}
 function closeP(){pm.classList.remove("open")}
 function av(p,full){if(p.q==null)return"";return p.q>0?`<div class="av ok">● В наличии${full?": "+p.q+" шт.":p.q<=3?" (мало)":""}</div>`:`<div class="av no">● Под заказ — срок уточнит менеджер</div>`}
@@ -194,7 +194,7 @@ function submitOrder(ev){ev.preventDefault();const f=new FormData(order),btn=ord
 try{if(!sessionStorage.getItem("alipo_ping")){sessionStorage.setItem("alipo_ping",1);sbPost("rpc/ping",{}).catch(()=>{})}}catch(e){}
 document.getElementById("q").oninput=()=>{shown=48;render()};sort.onchange=render;instock.onchange=()=>{shown=48;render()};subsel.onchange=()=>{sub=subsel.value;shown=48;render()};more.onclick=()=>{shown+=48;render()};
 index();renderCats();render();upd();
-Promise.all(["ww.json","heat.json","measure.json","idn.json","me.json"].map(u=>fetch(u).then(r=>r.json()).catch(()=>[]))).then(([a,b,c,d,e])=>{P=a.concat(b,c,d,e,P);index();renderCats();render();upd();if(location.hash=="#cart")openCart();if(location.hash.startsWith("#q=")){const qi=document.getElementById("q");qi.value=decodeURIComponent(location.hash.slice(3));qi.dispatchEvent(new Event("input"))}});
+fetch("cat.json?v="+CATV).then(r=>r.json()).catch(()=>[]).then(a=>{P=a.concat(P);index();renderCats();render();upd();if(location.hash=="#cart")openCart();if(location.hash.startsWith("#q=")){const qi=document.getElementById("q");qi.value=decodeURIComponent(location.hash.slice(3));qi.dispatchEvent(new Event("input"))}});
 </script>
 </body>
 </html>

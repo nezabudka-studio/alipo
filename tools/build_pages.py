@@ -50,7 +50,7 @@ def page(title, desc, canon, body, ld):
 <meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{canon}"><meta property="og:site_name" content="ALIPO">
 <style>{CSS}</style>{METRIKA}<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script></head><body>
 <header><div class="w"><a class="logo" href="/"><b>A</b>ALIPO</a><a href="/">Каталог</a><a href="mailto:info@alipo.ru" style="margin-left:auto">info@alipo.ru</a></div></header>
-<div class="w">{body}</div><footer><div class="w">ALIPO — сантехника, обогрев труб, измерительный инструмент, дорожное оборудование. <a href="/">Каталог</a> · <a href="/offer.html">Оферта</a> · <a href="/privacy.html">Конфиденциальность</a> · <a href="mailto:info@alipo.ru">info@alipo.ru</a></div></footer></body></html>"""
+<div class="w">{body}</div><footer><div class="w">ALIPO — сантехника, обогрев труб, измерительный инструмент, дорожное оборудование. <a href="/">Каталог</a> · <a href="/about.html">О компании</a> · <a href="/offer.html">Оферта</a> · <a href="/privacy.html">Конфиденциальность</a> · <a href="mailto:info@alipo.ru">info@alipo.ru</a></div></footer></body></html>"""
 
 def crumbs(items):
     ld = {'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':i+1,'name':n,'item':BASE+u} for i,(n,u) in enumerate(items)]}
@@ -67,6 +67,13 @@ cslug = {c: slug(c) for c in cats}; sslug = {}
 for c, subs in cats.items():
     for s in subs: sslug[(c, s)] = cslug[c] + '/' + slug(s) if s != c else cslug[c]
 
+def sim_html(p):
+    pool = [q for q in cats[p['cat']][p.get('sub') or p['cat']] if q is not p]
+    pool.sort(key=lambda q: (not q.get('ph') and not q.get('img'), abs(q['price'] - p['price'])))
+    if not pool: return ''
+    return '<h2 style="font-size:20px;margin-top:28px">Похожие товары</h2><div class="grid">' + ''.join(
+        f'<a class="it" href="/p/{q["slug"]}/">' + (f'<img src="{E(img(q))}" alt="{E(q["name"])}" loading="lazy">' if img(q) else '') +
+        f'<span>{E(q["name"])}</span><b>{q["price"]:,} ₽</b></a>'.replace(',', ' ') for q in pool[:8]) + '</div>'
 for p in P:
     c, s = p['cat'], p.get('sub') or p['cat']
     cu, su, pu = f"/c/{cslug[c]}/", f"/c/{sslug[(c,s)]}/", f"/p/{p['slug']}/"
@@ -87,7 +94,7 @@ for p in P:
 <p><button class="btn" onclick="try{{ymGoal('cart_add')}}catch(e){{}};try{{var c=JSON.parse(localStorage.getItem('alipo_cart2')||'{{}}');c['{E(p['sku'])}']=(c['{E(p['sku'])}']||0)+1;localStorage.setItem('alipo_cart2',JSON.stringify(c))}}catch(e){{}};location.href='/#cart'">В корзину</button></p>
 {f'<p>{E(p["desc"])}</p>' if p.get('desc') else ''}<table>{spec}</table>{docs}
 <p style="font-size:14px;color:#5d6675">Заказ оформляется на сайте, менеджер подтвердит наличие и сроки. Вопросы: <a href="mailto:info@alipo.ru">info@alipo.ru</a></p></div></div>
-<p><a href="{su}">← Все товары раздела «{E(s)}»</a></p>"""
+{sim_html(p)}<p><a href="{su}">← Все товары раздела «{E(s)}»</a></p>"""
     offer = {'@type':'Offer','url':canon,'priceCurrency':'RUB','price':p['price'],'itemCondition':'https://schema.org/NewCondition',
              'availability':'https://schema.org/' + ('InStock' if avail else 'PreOrder' if avail is False else 'InStock')}
     ld = {'@context':'https://schema.org','@graph':[{'@type':'Product','name':p['name'],'sku':p['sku'],'image':imgs[:4] or None,
@@ -135,7 +142,19 @@ for c, subs in cats.items():
         if sslug[(c, s)] == cslug[c]: continue
         listing(s, sslug[(c, s)], [('Главная','/'), (c, f'/c/{cslug[c]}/'), (s, f'/c/{sslug[(c,s)]}/')], v, f'{s} — раздел «{c}» в каталоге ALIPO.', key=f'{c}|{s}')
 
-for f in ('offer.html', 'privacy.html'): urls.append((BASE + '/' + f, '0.3'))
+
+# облегчённый каталог для главной: один файл без ссылок на документы (они на /p/)
+DROP = {'man', 'm3d', 'det', 'src', 'art', 'url'}
+slim = []
+for p in P:
+    d = {k: v for k, v in p.items() if k not in DROP and k != 'slug' and v not in (None, '')}
+    if p.get('ph'): d.pop('img', None)
+    d['u'] = p['slug']; slim.append(d)
+ip = os.path.join(ROOT, 'index.html'); ih = open(ip, encoding='utf-8').read()
+ih = re.sub(r'const CATV="[^"]*"', 'const CATV="' + datetime.datetime.now().strftime('%y%m%d%H%M') + '"', ih)
+open(ip, 'w', encoding='utf-8').write(ih)
+open(os.path.join(ROOT, 'cat.json'), 'w', encoding='utf-8').write(json.dumps(slim, ensure_ascii=False, separators=(',', ':')))
+for f in ('offer.html', 'privacy.html', 'about.html'): urls.append((BASE + '/' + f, '0.3'))
 open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     ''.join(f'<url><loc>{E(u)}</loc><lastmod>{TODAY}</lastmod><priority>{pr}</priority></url>\n' for u, pr in urls) + '</urlset>\n')
 open(os.path.join(ROOT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nDisallow: /tools/\n\nSitemap: {BASE}/sitemap.xml\n')
