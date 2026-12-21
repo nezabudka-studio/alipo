@@ -42,5 +42,11 @@ for ws in wb.worksheets:
     if spec: d['desc']='; '.join(spec)
     if link: d['src']=link
     P.append(d)
+import os
+mf=os.path.join(os.path.dirname(os.path.abspath(__file__)),'idn_media.json')
+if os.path.exists(mf):
+  M=json.load(open(mf,encoding='utf-8'))
+  for p in P:
+    if M.get(p['sku']): p['ph']=M[p['sku']]
 json.dump(P,open(out,'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 import collections;c=collections.Counter(p['sub'] for p in P);print(len(P),len(c));print(c.most_common())
