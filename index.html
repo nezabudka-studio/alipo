@@ -130,7 +130,7 @@ let P=[
 ["heat","Водонагреватель накопительный 80 л","VN-80",12900,"шт"],["heat","Радиатор биметаллический 500/80, 8 секций","RB-8",6800,"шт"],["heat","Циркуляционный насос 25-40 180","NS-2540",4900,"шт"],["heat","Терморегулятор для тёплого пола","TR-1",1690,"шт"],
 ["tools","Лента монтажная перфорированная ЛМ 40×2,0 мм, 10 м","LM-4020",1490,"шт"],["tools","Подрозетник 68×45 мм","PDR-68",9,"шт"],["tools","Гофра ПВХ 20 мм с зондом","GOF-20",14,"м"],["tools","Клеммы Wago-тип 3×(0,2–4) мм²","WG-3",22,"шт"],["tools","Индикаторная отвёртка","IND-1",150,"шт"],["tools","Изолента ПВХ 19мм×20м","IZL-19",65,"шт"]
 ].map(a=>({cat:a[0],name:a[1],sku:a[2],price:a[3],unit:a[4]}));
-const CATV="2612211811";let BY={},cat="all",sub="",shown=48,cart={};
+const CATV="2612212051";let BY={},cat="all",sub="",shown=48,cart={};
 try{cart=JSON.parse(localStorage.getItem("alipo_cart2")||"{}")}catch(e){}
 const rub=n=>n.toLocaleString("ru-RU")+" ₽",esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function index(){BY={};P.forEach(p=>{p.unit=p.unit||"шт";BY[p.sku]=p});Object.keys(cart).forEach(k=>{if(!BY[k])delete cart[k]})}

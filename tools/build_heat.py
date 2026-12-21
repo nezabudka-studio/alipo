@@ -23,5 +23,17 @@ for f in files:
     P.append({'sku':sku,'name':f'Греющий кабель {kind} {brand} {model}, {W} Вт/м, {L} м{extra}','cat':'Обогрев труб','sub':f'{brand} — {"внутрь трубы" if inside else "на трубу"}',
       'price':int(round(float(r[5]))),'unit':'шт','desc':sec,'country':None})
 for p in P: p.pop('country')
+# фото серий из прайсов (tools/heat_img/<префикс>.jpg -> img/<SKU>/)
+import os
+from PIL import Image
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); HI=os.path.join(ROOT,'tools','heat_img')
+if os.path.isdir(HI):
+    keys=sorted([f[:-4] for f in os.listdir(HI) if f.endswith('.jpg')],key=len,reverse=True)
+    for p in P:
+        k=next((k for k in keys if p['sku'].startswith(k)),None)
+        if not k: continue
+        d=os.path.join(ROOT,'img',p['sku']); os.makedirs(d,exist_ok=True); im=Image.open(os.path.join(HI,k+'.jpg'))
+        a=im.copy(); a.thumbnail((900,900)); a.save(os.path.join(d,'1.jpg'),quality=85)
+        b=im.copy(); b.thumbnail((360,360)); b.save(os.path.join(d,'t.jpg'),quality=85); p['ph']=1
 json.dump(P,open(out,'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 import collections;print(len(P),collections.Counter(p['sub'] for p in P));print(P[0],P[-1],sep='\n')
