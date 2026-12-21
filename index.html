@@ -113,7 +113,7 @@ const ORDER_EMAIL = "info@alipo.ru";   // куда приходят заказы
 const PAY_URL = "";                    // ссылка на оплату ЮKassa/Т-Банк (если пусто — оплата после звонка менеджера)
 
 const EL=[["cable","Кабель и провод","🧵"],["auto","Автоматы и УЗО","🔌"],["box","Щиты и боксы","🗄️"],["light","Освещение","💡"],["socket","Розетки и выключатели","🔘"],["pipes","Трубы и фитинги","🔧"],["heat","Отопление и водонагрев","🔥"],["tools","Крепёж и монтаж","🔩"]];
-const SAN=[["Смесители","🚰"],["Душевые системы","🚿"],["Аксессуары для ванной","🧴"],["Полотенцесушители","♨️"],["Унитазы, инсталляции, трапы","🚽"],["Раковины и слив","🫧"]];
+const SAN=[["Смесители","🚰"],["Душевые системы","🚿"],["Аксессуары для ванной","🧴"],["Полотенцесушители","♨️"],["Унитазы, инсталляции, трапы","🚽"],["Раковины и слив","🫧"],["Обогрев труб","🌡️"]];
 const ICON=Object.fromEntries([...EL.map(c=>[c[0],c[2]]),...SAN]);
 const NAME=Object.fromEntries(EL.map(c=>[c[0],c[1]]));
 let P=[
@@ -192,7 +192,7 @@ function submitOrder(ev){ev.preventDefault();const f=new FormData(order),btn=ord
 try{if(!sessionStorage.getItem("alipo_ping")){sessionStorage.setItem("alipo_ping",1);sbPost("rpc/ping",{}).catch(()=>{})}}catch(e){}
 document.getElementById("q").oninput=()=>{shown=48;render()};sort.onchange=render;instock.onchange=()=>{shown=48;render()};subsel.onchange=()=>{sub=subsel.value;shown=48;render()};more.onclick=()=>{shown+=48;render()};
 index();renderCats();render();upd();
-fetch("ww.json").then(r=>r.json()).then(d=>{P=d.concat(P);index();renderCats();render();upd()}).catch(()=>{});
+Promise.all(["ww.json","heat.json"].map(u=>fetch(u).then(r=>r.json()).catch(()=>[]))).then(([a,b])=>{P=a.concat(b,P);index();renderCats();render();upd()});
 </script>
 </body>
 </html>
