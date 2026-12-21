@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ALIPO — электрооборудование и сантехника</title>
+<title>ALIPO — сантехника, обогрев труб, инструмент и KNX</title>
 <meta name="description" content="ALIPO — интернет-магазин: сантехника Wonzon &amp; Woghand (смесители, душевые системы, полотенцесушители, аксессуары), греющий кабель для труб Nunucho, Ice Free, Эталон, измерительный инструмент (штангенциркули, микрометры, индикаторы), дорожное и парковочное оборудование (лежачие полицейские, кабель-каналы, колесоотбойники, конусы), KNX-оборудование для умного дома (актуаторы, выключатели, розетки, рамки), электрооборудование. Наличие на складе, доставка по России.">
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--ink:#14181f;--muted:#5d6675;--line:#e3e6eb;--acc:#f5b400;--acc2:#1d3557;--ok:#1a7f4b}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+:root{--bg:#F4F7F7;--card:#fff;--ink:#0E2230;--muted:#4F6170;--line:#DCE4E6;--acc:#FFB800;--acc2:#007F7A;--ok:#1a7f4b}
+*{box-sizing:border-box}body{margin:0;font-family:"Manrope","Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
 a{color:inherit}button{font:inherit;cursor:pointer}
 header{background:var(--acc2);color:#fff;position:sticky;top:0;z-index:10}
 .wrap{max-width:1200px;margin:0 auto;padding:0 16px}
@@ -16,10 +16,10 @@ header{background:var(--acc2);color:#fff;position:sticky;top:0;z-index:10}
 .logo b{background:var(--acc);color:var(--acc2);border-radius:6px;padding:0 6px}
 .search{flex:1;display:flex}.search input{flex:1;padding:10px 12px;border:0;border-radius:6px;font-size:15px}
 .phone{font-weight:600;white-space:nowrap}
-.cartbtn{background:var(--acc);color:var(--acc2);border:0;border-radius:6px;padding:10px 14px;font-weight:700;white-space:nowrap}
-.hero{background:linear-gradient(120deg,#1d3557,#274b78);color:#fff;padding:40px 0}
+.cartbtn{background:#fff;color:var(--acc2);border:0;border-radius:6px;padding:10px 14px;font-weight:700;white-space:nowrap}
+.hero{background:#0E2230;color:#fff;padding:40px 0}
 .hero h1{margin:0 0 8px;font-size:32px}.hero p{margin:0;color:#cfd8e6;max-width:640px}
-.perks{display:flex;gap:24px;flex-wrap:wrap;margin-top:20px;font-size:14px}.perks span:before{content:"⚡ ";color:var(--acc)}
+.perks{display:flex;gap:24px;flex-wrap:wrap;margin-top:20px;font-size:14px}.perks span:before{content:"● ";color:var(--acc)}
 .layout{display:grid;grid-template-columns:240px 1fr;gap:24px;padding:24px 16px}
 aside .cat{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px;border-radius:6px;color:var(--ink)}
 aside .cat:hover{background:#eceff3}aside .cat.on{background:var(--acc2);color:#fff}
@@ -30,7 +30,7 @@ aside .cat:hover{background:#eceff3}aside .cat.on{background:var(--acc2);color:#
 .pic{height:120px;border-radius:8px;background:#eef1f5;display:flex;align-items:center;justify-content:center;font-size:48px;margin-bottom:10px}
 .item h3{font-size:15px;margin:0 0 4px;font-weight:600}.sku{font-size:12px;color:var(--muted)}
 .price{font-size:20px;font-weight:700;margin:10px 0}.price small{font-size:13px;color:var(--muted);font-weight:400}
-.add{margin-top:auto;background:var(--acc2);color:#fff;border:0;border-radius:6px;padding:9px}.add:hover{background:#274b78}
+.add{margin-top:auto;background:var(--acc2);color:#fff;border:0;border-radius:6px;padding:9px}.add:hover{background:#006A66}
 .drawer{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;z-index:20}.drawer.open{display:block}
 .panel{position:absolute;right:0;top:0;bottom:0;width:min(440px,100%);background:#fff;padding:20px;overflow:auto}
 .row{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}.row .n{flex:1;font-size:14px}
@@ -41,7 +41,7 @@ form input,form textarea,form select{width:100%;padding:9px;border:1px solid var
 .primary{width:100%;background:var(--acc);color:var(--acc2);border:0;border-radius:6px;padding:12px;font-weight:700;margin-top:14px}
 .x{float:right;background:none;border:0;font-size:24px}
 .note{background:#fff8e1;border:1px solid #f5d77a;border-radius:6px;padding:8px 10px;font-size:13px;margin-top:10px}
-footer{background:#10151d;color:#aeb6c2;padding:32px 0;margin-top:40px;font-size:14px}
+footer{background:#0E2230;color:#aeb6c2;padding:32px 0;margin-top:40px;font-size:14px}
 footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px}footer h4{color:#fff;margin:0 0 8px}
 .ph{background:#ffe08a;color:#000;padding:0 4px;border-radius:3px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ok);color:#fff;padding:10px 16px;border-radius:6px;display:none;z-index:30}
@@ -57,19 +57,21 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr
 .gth{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}.gth img{width:64px;height:64px;object-fit:contain;background:#fff;border:2px solid var(--line);border-radius:6px;cursor:pointer;flex:none}.gth img.on{border-color:var(--acc2)}.dl{display:block;padding:8px 0;border-bottom:1px solid var(--line)}
 </style>
 <script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115252139,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true});function ymGoal(g){try{ym(115252139,"reachGoal",g)}catch(e){}}</script><noscript><div><img src="https://mc.yandex.ru/watch/115252139" style="position:absolute;left:-9999px;" alt=""></div></noscript>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#007F7A">
 </head>
 <body>
 <header><div class="wrap top">
-  <a class="logo" href="#"><b>A</b>ALIPO</a>
+  <a class="logo" href="/" aria-label="ALIPO"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 104" height="34" aria-hidden="true"><g transform="translate(0,4)"><rect width="96" height="96" rx="24" fill="#FFFFFF"/><path d="M48 14C48 14 22 44 22 61a26 26 0 0 0 52 0C74 44 48 14 48 14Z" fill="#007F7A"/><path d="M53 38L37 63h11l-4 19 17-27H50z" fill="#FFFFFF"/></g><g transform="translate(118,0)"><g fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"><circle cx="30" cy="56" r="18"/><path d="M48 38v42M70 14v66M90 40v40M112 40v58"/><circle cx="130" cy="56" r="18"/><circle cx="178" cy="56" r="18"/></g><circle cx="90" cy="20" r="8" fill="#FFB800"/></g></svg>
+</a>
   <div class="search"><input id="q" placeholder="Поиск: кабель ВВГнг, автомат 16А, смеситель, труба PP-R…"></div>
   <a class="phone" href="mailto:info@alipo.ru">info@alipo.ru</a>
   <button class="cartbtn" onclick="openCart()">🛒 <span id="cc">0</span> · <span id="cs">0 ₽</span></button>
 </div></header>
 
 <section class="hero"><div class="wrap">
-  <h1>Электрооборудование и сантехника для дома, стройки и производства</h1>
-  <p>Сантехника Wonzon &amp; Woghand — смесители, душевые системы, полотенцесушители и аксессуары. Кабель, автоматика, щиты и освещение. Цены для розницы и опта, счёт для юрлиц.</p>
-  <div class="perks"><span>Доставка по России</span><span>Оплата картой и по счёту</span><span>Сертифицированная продукция</span><span>Резка кабеля и труб в размер</span><span><a href="#" onclick="openDocs();return false" style="color:#fff">Каталоги и сертификаты</a></span></div>
+  <h1>Сантехника и инженерное оборудование для дома, стройки и производства</h1>
+  <p>Смесители, душевые системы и полотенцесушители Wonzon &amp; Woghand, греющий кабель для труб, измерительный инструмент, дорожное оборудование и KNX для умного дома. Счёт для юрлиц.</p>
+  <div class="perks"><span>Доставка по России</span><span>Оплата по счёту</span><span>Наличие на складе на сайте</span><span><a href="#" onclick="openDocs();return false" style="color:#fff">Каталоги и сертификаты</a></span></div>
 </div></section>
 
 <div class="wrap layout">
@@ -130,7 +132,7 @@ let P=[
 ["heat","Водонагреватель накопительный 80 л","VN-80",12900,"шт"],["heat","Радиатор биметаллический 500/80, 8 секций","RB-8",6800,"шт"],["heat","Циркуляционный насос 25-40 180","NS-2540",4900,"шт"],["heat","Терморегулятор для тёплого пола","TR-1",1690,"шт"],
 ["tools","Лента монтажная перфорированная ЛМ 40×2,0 мм, 10 м","LM-4020",1490,"шт"],["tools","Подрозетник 68×45 мм","PDR-68",9,"шт"],["tools","Гофра ПВХ 20 мм с зондом","GOF-20",14,"м"],["tools","Клеммы Wago-тип 3×(0,2–4) мм²","WG-3",22,"шт"],["tools","Индикаторная отвёртка","IND-1",150,"шт"],["tools","Изолента ПВХ 19мм×20м","IZL-19",65,"шт"]
 ].map(a=>({cat:a[0],name:a[1],sku:a[2],price:a[3],unit:a[4]}));
-const CATV="2612212051";let BY={},cat="all",sub="",shown=48,cart={};
+const CATV="2612212116";let BY={},cat="all",sub="",shown=48,cart={};
 try{cart=JSON.parse(localStorage.getItem("alipo_cart2")||"{}")}catch(e){}
 const rub=n=>n.toLocaleString("ru-RU")+" ₽",esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function index(){BY={};P.forEach(p=>{p.unit=p.unit||"шт";BY[p.sku]=p});Object.keys(cart).forEach(k=>{if(!BY[k])delete cart[k]})}

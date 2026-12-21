@@ -32,15 +32,15 @@ cats = {}
 for p in P:
     cats.setdefault(p['cat'], {}).setdefault(p.get('sub') or p['cat'], []).append(p)
 
-CSS = """body{margin:0;font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#f6f7f9;color:#14181f}a{color:#1d3557}
-header{background:#1d3557;color:#fff}header .w{display:flex;align-items:center;gap:16px;height:60px}header a{color:#fff;text-decoration:none}.logo{font-weight:800;font-size:22px}.logo b{background:#f5b400;color:#1d3557;border-radius:6px;padding:0 6px;margin-right:6px}
+CSS = """body{margin:0;font:16px/1.5 'Manrope','Segoe UI',Roboto,Arial,sans-serif;background:#F4F7F7;color:#0E2230}a{color:#007F7A}
+header{background:#007F7A;color:#fff}header .w{display:flex;align-items:center;gap:16px;height:60px}header a{color:#fff;text-decoration:none}.logo{display:flex;align-items:center}
 .w{max-width:1100px;margin:0 auto;padding:0 16px}.bc{font-size:14px;color:#5d6675;margin:16px 0}.bc a{color:#5d6675}
 .card{background:#fff;border:1px solid #e3e6eb;border-radius:10px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
 .card img{max-width:100%;max-height:420px;object-fit:contain;display:block;margin:auto}.pr{font-size:28px;font-weight:700;margin:8px 0}.pr s{font-size:16px;color:#5d6675;font-weight:400}
-.ok{color:#1a7f4b}.no{color:#b26b00}.btn{display:inline-block;background:#f5b400;color:#1d3557;border:0;border-radius:6px;padding:12px 22px;font-weight:700;text-decoration:none;cursor:pointer;font-size:16px}
+.ok{color:#1a7f4b}.no{color:#b26b00}.btn{display:inline-block;background:#007F7A;color:#fff;border:0;border-radius:6px;padding:12px 22px;font-weight:700;text-decoration:none;cursor:pointer;font-size:16px}
 table{border-collapse:collapse;width:100%;font-size:14px}td{border-bottom:1px solid #e3e6eb;padding:6px 4px}td:first-child{color:#5d6675;width:40%}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}.it{background:#fff;border:1px solid #e3e6eb;border-radius:10px;padding:12px;text-decoration:none;color:inherit;display:flex;flex-direction:column}
-.it img{height:130px;object-fit:contain;margin-bottom:8px}.it b{margin-top:auto}h1{font-size:26px;line-height:1.2}footer{margin-top:40px;background:#10151d;color:#aeb6c2;padding:24px 0;font-size:14px}footer a{color:#cfd6e0}
+.it img{height:130px;object-fit:contain;margin-bottom:8px}.it b{margin-top:auto}h1{font-size:26px;line-height:1.2}footer{margin-top:40px;background:#0E2230;color:#aeb6c2;padding:24px 0;font-size:14px}footer a{color:#cfd6e0}
 @media(max-width:700px){.card{grid-template-columns:1fr}}"""
 
 METRIKA = open(os.path.join(ROOT, 'tools', 'metrika.html'), encoding='utf-8').read() if os.path.exists(os.path.join(ROOT, 'tools', 'metrika.html')) else ''
@@ -48,8 +48,8 @@ def page(title, desc, canon, body, ld):
     return f"""<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(title)}</title><meta name="description" content="{E(desc)}"><link rel="canonical" href="{canon}">
 <meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{canon}"><meta property="og:site_name" content="ALIPO">
-<style>{CSS}</style>{METRIKA}<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script></head><body>
-<header><div class="w"><a class="logo" href="/"><b>A</b>ALIPO</a><a href="/">Каталог</a><a href="mailto:info@alipo.ru" style="margin-left:auto">info@alipo.ru</a></div></header>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>{CSS}</style>{METRIKA}<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script></head><body>
+<header><div class="w"><a class="logo" href="/" aria-label="ALIPO"><img src="/logo-white.svg" alt="ALIPO" height="34"></a><a href="/">Каталог</a><a href="mailto:info@alipo.ru" style="margin-left:auto">info@alipo.ru</a></div></header>
 <div class="w">{body}</div><footer><div class="w">ALIPO — сантехника, обогрев труб, измерительный инструмент, дорожное оборудование. <a href="/">Каталог</a> · <a href="/about.html">О компании</a> · <a href="/offer.html">Оферта</a> · <a href="/privacy.html">Конфиденциальность</a> · <a href="mailto:info@alipo.ru">info@alipo.ru</a></div></footer></body></html>"""
 
 def crumbs(items):
