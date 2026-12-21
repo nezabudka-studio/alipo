@@ -1,0 +1,162 @@
+# Статические страницы для SEO: /p/<slug>/ (товар), /c/<slug>/ (раздел), sitemap.xml, фиды yml.xml (Яндекс) и google.xml (Merchant Center).
+# Запуск из корня сайта: python tools/build_pages.py [https://alipo.ru]
+import json, os, re, sys, html, shutil, datetime
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASE = (sys.argv[1] if len(sys.argv) > 1 else 'http://alipo.ru').rstrip('/')
+TODAY = datetime.date.today().isoformat()
+E = lambda s: html.escape(str(s or ''), quote=True)
+TR = dict(zip('абвгдеёжзийклмнопрстуфхцчшщъыьэюя', ['a','b','v','g','d','e','e','zh','z','i','y','k','l','m','n','o','p','r','s','t','u','f','h','ts','ch','sh','sch','','y','','e','yu','ya']))
+def slug(s):
+    s = ''.join(TR.get(c, c) for c in str(s).lower())
+    return re.sub(r'[^a-z0-9]+', '-', s).strip('-')[:80] or 'x'
+
+def load(f):
+    p = os.path.join(ROOT, f)
+    return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else []
+P = load('ww.json') + load('heat.json') + load('measure.json') + load('idn.json')
+GROUP = {'Смесители':'Сантехника','Душевые системы':'Сантехника','Аксессуары для ванной':'Сантехника','Полотенцесушители':'Сантехника',
+         'Унитазы, инсталляции, трапы':'Сантехника','Раковины и слив':'Сантехника','Обогрев труб':'Сантехника',
+         'Измерительный инструмент':'Инструмент','Дорожное оборудование':'Дорожное оборудование'}
+BRAND = lambda p: 'Wonzon & Woghand' if p['sku'].startswith('WW-') else ('ПК «Технология»' if p['cat']=='Дорожное оборудование' else
+         next((b for b in ('Nunucho','Ice Free','Эталон') if b in p['name']), None))
+def img(p, full=False):
+    if p.get('ph'): return f"{BASE}/img/{p['sku']}/{'1' if full else 't'}.jpg"
+    return p.get('img')
+
+seen = {}
+for p in P:
+    s = slug(p['sku'] if p['sku'].startswith('WW-') else p['name'] + '-' + p['sku'][-4:])
+    while s in seen: s += '-2'
+    seen[s] = 1; p['slug'] = s
+cats = {}
+for p in P:
+    cats.setdefault(p['cat'], {}).setdefault(p.get('sub') or p['cat'], []).append(p)
+
+CSS = """body{margin:0;font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#f6f7f9;color:#14181f}a{color:#1d3557}
+header{background:#1d3557;color:#fff}header .w{display:flex;align-items:center;gap:16px;height:60px}header a{color:#fff;text-decoration:none}.logo{font-weight:800;font-size:22px}.logo b{background:#f5b400;color:#1d3557;border-radius:6px;padding:0 6px;margin-right:6px}
+.w{max-width:1100px;margin:0 auto;padding:0 16px}.bc{font-size:14px;color:#5d6675;margin:16px 0}.bc a{color:#5d6675}
+.card{background:#fff;border:1px solid #e3e6eb;border-radius:10px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.card img{max-width:100%;max-height:420px;object-fit:contain;display:block;margin:auto}.pr{font-size:28px;font-weight:700;margin:8px 0}.pr s{font-size:16px;color:#5d6675;font-weight:400}
+.ok{color:#1a7f4b}.no{color:#b26b00}.btn{display:inline-block;background:#f5b400;color:#1d3557;border:0;border-radius:6px;padding:12px 22px;font-weight:700;text-decoration:none;cursor:pointer;font-size:16px}
+table{border-collapse:collapse;width:100%;font-size:14px}td{border-bottom:1px solid #e3e6eb;padding:6px 4px}td:first-child{color:#5d6675;width:40%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}.it{background:#fff;border:1px solid #e3e6eb;border-radius:10px;padding:12px;text-decoration:none;color:inherit;display:flex;flex-direction:column}
+.it img{height:130px;object-fit:contain;margin-bottom:8px}.it b{margin-top:auto}h1{font-size:26px;line-height:1.2}footer{margin-top:40px;background:#10151d;color:#aeb6c2;padding:24px 0;font-size:14px}footer a{color:#cfd6e0}
+@media(max-width:700px){.card{grid-template-columns:1fr}}"""
+
+def page(title, desc, canon, body, ld):
+    return f"""<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{E(title)}</title><meta name="description" content="{E(desc)}"><link rel="canonical" href="{canon}">
+<meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{canon}"><meta property="og:site_name" content="ALIPO">
+<style>{CSS}</style><script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script></head><body>
+<header><div class="w"><a class="logo" href="/"><b>A</b>ALIPO</a><a href="/">Каталог</a><a href="mailto:info@alipo.ru" style="margin-left:auto">info@alipo.ru</a></div></header>
+<div class="w">{body}</div><footer><div class="w">ALIPO — сантехника, обогрев труб, измерительный инструмент, дорожное оборудование. <a href="/">Каталог</a> · <a href="/offer.html">Оферта</a> · <a href="/privacy.html">Конфиденциальность</a> · <a href="mailto:info@alipo.ru">info@alipo.ru</a></div></footer></body></html>"""
+
+def crumbs(items):
+    ld = {'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':i+1,'name':n,'item':BASE+u} for i,(n,u) in enumerate(items)]}
+    return '<nav class="bc">' + ' › '.join(f'<a href="{u}">{E(n)}</a>' for n,u in items[:-1]) + f' › {E(items[-1][0])}</nav>', ld
+
+for d in ('p','c'):
+    shutil.rmtree(os.path.join(ROOT, d), ignore_errors=True)
+def write(rel, text):
+    path = os.path.join(ROOT, rel, 'index.html'); os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, 'w', encoding='utf-8').write(text)
+
+urls = [(BASE + '/', '1.0')]
+cslug = {c: slug(c) for c in cats}; sslug = {}
+for c, subs in cats.items():
+    for s in subs: sslug[(c, s)] = cslug[c] + '/' + slug(s) if s != c else cslug[c]
+
+for p in P:
+    c, s = p['cat'], p.get('sub') or p['cat']
+    cu, su, pu = f"/c/{cslug[c]}/", f"/c/{sslug[(c,s)]}/", f"/p/{p['slug']}/"
+    canon = BASE + pu
+    path = [('Главная','/'), (c, cu)] + ([(s, su)] if su != cu else []) + [(p['name'], pu)]
+    bc, bld = crumbs(path)
+    avail = None if p.get('q') is None else p['q'] > 0
+    imgs = [f"{BASE}/img/{p['sku']}/{i}.jpg" for i in range(1, p['ph']+1)] if p.get('ph') else ([p['img']] if p.get('img') else [])
+    rows = [('Артикул', p['sku']), ('Бренд', BRAND(p)), ('Коллекция', p.get('col')), ('Материал', p.get('mat')), ('Цвет', p.get('color')),
+            ('Поверхность', p.get('surf')), ('Монтаж', p.get('mount')), ('Гарантия', p.get('war')), ('Страна', p.get('country'))]
+    spec = ''.join(f'<tr><td>{a}</td><td>{E(b)}</td></tr>' for a, b in rows if b)
+    stock = '' if avail is None else (f'<p class="ok">● В наличии: {p["q"]} шт.</p>' if avail else '<p class="no">● Под заказ — срок уточнит менеджер</p>')
+    docs = ''.join(f'<p><a href="{E(u)}" target="_blank" rel="noopener">{t}</a></p>' for u, t in ((p.get('man'),'Руководство по эксплуатации (PDF)'),(p.get('m3d'),'3D-модель'),(p.get('det'),'Детальное описание')) if u)
+    gal = (f'<img src="{E(imgs[0])}" alt="{E(p["name"])}" loading="eager">' + ''.join(f'<img src="{E(u)}" alt="{E(p["name"])}, фото {i+2}" loading="lazy" style="max-height:200px;margin-top:10px">' for i, u in enumerate(imgs[1:4]))) if imgs else ''
+    price = f'{p["price"]:,}'.replace(',', ' ')
+    old = f' <s>{p["old"]:,} ₽</s>'.replace(',', ' ') if p.get('old') else ''
+    body = f"""{bc}<div class="card"><div>{gal}</div><div><h1>{E(p['name'])}</h1><div class="pr">{price} ₽{old}</div>{stock}
+<p><button class="btn" onclick="try{{var c=JSON.parse(localStorage.getItem('alipo_cart2')||'{{}}');c['{E(p['sku'])}']=(c['{E(p['sku'])}']||0)+1;localStorage.setItem('alipo_cart2',JSON.stringify(c))}}catch(e){{}};location.href='/#cart'">В корзину</button></p>
+{f'<p>{E(p["desc"])}</p>' if p.get('desc') else ''}<table>{spec}</table>{docs}
+<p style="font-size:14px;color:#5d6675">Заказ оформляется на сайте, менеджер подтвердит наличие и сроки. Вопросы: <a href="mailto:info@alipo.ru">info@alipo.ru</a></p></div></div>
+<p><a href="{su}">← Все товары раздела «{E(s)}»</a></p>"""
+    offer = {'@type':'Offer','url':canon,'priceCurrency':'RUB','price':p['price'],'itemCondition':'https://schema.org/NewCondition',
+             'availability':'https://schema.org/' + ('InStock' if avail else 'PreOrder' if avail is False else 'InStock')}
+    ld = {'@context':'https://schema.org','@graph':[{'@type':'Product','name':p['name'],'sku':p['sku'],'image':imgs[:4] or None,
+          'brand':{'@type':'Brand','name':BRAND(p)} if BRAND(p) else None,'category':f'{c} / {s}','description':p.get('desc') or p['name'],'offers':offer}, bld]}
+    ld['@graph'][0] = {k: v for k, v in ld['@graph'][0].items() if v}
+    desc = f"{p['name']} — купить в ALIPO за {price} ₽." + (' В наличии.' if avail else ' Под заказ.' if avail is False else '') + ' Доставка по России.'
+    write('p/' + p['slug'], page(f"{p['name']} — купить, цена {price} ₽ | ALIPO", desc, canon, body, ld))
+    urls.append((canon, '0.6')); p['url'] = canon
+
+def listing(title, rel, path, items, intro, subs=None):
+    bc, bld = crumbs(path)
+    sl = ''.join(f'<a class="btn" style="margin:4px;padding:6px 12px;font-weight:400;background:#fff;border:1px solid #e3e6eb" href="/c/{u}/">{E(n)} ({k})</a>' for n, u, k in (subs or []))
+    cards = ''.join(f'<a class="it" href="/p/{p["slug"]}/">' + (f'<img src="{E(img(p))}" alt="{E(p["name"])}" loading="lazy">' if img(p) else '') +
+                    f'<span>{E(p["name"])}</span><b>{p["price"]:,} ₽</b></a>'.replace(',', ' ') for p in items)
+    body = f'{bc}<h1>{E(title)}</h1><p>{E(intro)}</p><div>{sl}</div><p>{len(items)} товаров</p><div class="grid">{cards}</div>'
+    ld = {'@context':'https://schema.org','@graph':[{'@type':'CollectionPage','name':title,'url':BASE+f'/c/{rel}/'}, bld]}
+    write('c/' + rel, page(f'{title} — купить, цены | ALIPO', f'{title}: {len(items)} товаров с ценами и наличием. Интернет-магазин ALIPO, доставка по России.', BASE+f'/c/{rel}/', body, ld))
+    urls.append((BASE + f'/c/{rel}/', '0.8'))
+
+INTRO = {'Смесители':'Смесители Wonzon & Woghand для кухни, раковины, ванны, душа и биде: однорычажные, термостатические, встраиваемые и с гигиеническим душем.',
+ 'Душевые системы':'Душевые стойки, встраиваемые душевые системы, верхние души, лейки, шланги и комплектующие Wonzon & Woghand.',
+ 'Аксессуары для ванной':'Полотенцедержатели, крючки, держатели для туалетной бумаги, полки, дозаторы, мыльницы и ершики Wonzon & Woghand.',
+ 'Полотенцесушители':'Электрические и водяные полотенцесушители Wonzon & Woghand: настенные, встраиваемые и напольные.',
+ 'Унитазы, инсталляции, трапы':'Унитазы, инсталляции, кнопки смыва, душевые лотки и решётки для трапов Wonzon & Woghand.',
+ 'Раковины и слив':'Раковины, сифоны, выпуски и системы слива Wonzon & Woghand.',
+ 'Обогрев труб':'Греющий кабель для защиты водопровода и канализации от замерзания: для установки внутрь трубы и на трубу снаружи. Nunucho, Ice Free, Эталон.',
+ 'Измерительный инструмент':'Штангенциркули, микрометры, индикаторы, нутромеры, кронциркули, угольники и другой измерительный инструмент по ГОСТ.',
+ 'Дорожное оборудование':'Лежачие полицейские, кабель-каналы, колесоотбойники, делиниаторы, конусы, столбики, зеркала, защита углов и стеллажей, светофоры и другое оборудование для дорог и парковок.'}
+for c, subs in cats.items():
+    allp = [p for v in subs.values() for p in v]
+    sublist = [(s, sslug[(c, s)], len(v)) for s, v in sorted(subs.items()) if sslug[(c, s)] != cslug[c]]
+    listing(c, cslug[c], [('Главная','/'), (c, f'/c/{cslug[c]}/')], allp, INTRO.get(c, c), sublist)
+    for s, v in subs.items():
+        if sslug[(c, s)] == cslug[c]: continue
+        listing(s, sslug[(c, s)], [('Главная','/'), (c, f'/c/{cslug[c]}/'), (s, f'/c/{sslug[(c,s)]}/')], v, f'{s} — раздел «{c}» в каталоге ALIPO.')
+
+for f in ('offer.html', 'privacy.html'): urls.append((BASE + '/' + f, '0.3'))
+open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    ''.join(f'<url><loc>{E(u)}</loc><lastmod>{TODAY}</lastmod><priority>{pr}</priority></url>\n' for u, pr in urls) + '</urlset>\n')
+open(os.path.join(ROOT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nDisallow: /tools/\n\nSitemap: {BASE}/sitemap.xml\n')
+
+# каталог-ссылки для главной (видимы поисковикам без JS)
+nav = '<nav id="seo-cats"><h2>Каталог</h2>' + ''.join(f'<p><a href="/c/{cslug[c]}/"><b>{E(c)}</b></a>: ' + ', '.join(f'<a href="/c/{sslug[(c,s)]}/">{E(s)}</a>' for s in sorted(subs) if sslug[(c,s)] != cslug[c]) + '</p>' for c, subs in cats.items()) + '</nav>'
+open(os.path.join(ROOT, 'tools', 'seo_nav.html'), 'w', encoding='utf-8').write(nav)
+
+# фиды
+cid = {c: i+1 for i, c in enumerate(cats)}
+sid = {}; n = len(cats)
+for c, subs in cats.items():
+    for s in subs:
+        if sslug[(c, s)] != cslug[c]: n += 1; sid[(c, s)] = n
+yml = [f'<?xml version="1.0" encoding="UTF-8"?>\n<yml_catalog date="{datetime.datetime.now().strftime("%Y-%m-%dT%H:%M")}"><shop><name>ALIPO</name><company>ALIPO</company><url>{BASE}/</url>',
+       '<currencies><currency id="RUR" rate="1"/></currencies><categories>']
+yml += [f'<category id="{cid[c]}">{E(c)}</category>' for c in cats]
+yml += [f'<category id="{i}" parentId="{cid[c]}">{E(s)}</category>' for (c, s), i in sid.items()]
+yml.append('</categories><offers>')
+g = ['<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>ALIPO</title>', f'<link>{BASE}/</link><description>Каталог ALIPO</description>']
+for p in P:
+    c, s = p['cat'], p.get('sub') or p['cat']
+    av = p.get('q') is None or p['q'] > 0
+    im = img(p, True); b = BRAND(p)
+    yml.append(f'<offer id="{E(p["sku"])}" available="{"true" if av else "false"}"><url>{p["url"]}</url><price>{p["price"]}</price>' + (f'<oldprice>{p["old"]}</oldprice>' if p.get('old') else '') +
+               f'<currencyId>RUR</currencyId><categoryId>{sid.get((c, s), cid[c])}</categoryId>' + (f'<picture>{E(im)}</picture>' if im else '') +
+               f'<name>{E(p["name"])}</name>' + (f'<vendor>{E(b)}</vendor>' if b else '') + f'<vendorCode>{E(p["sku"])}</vendorCode>' +
+               (f'<description>{E(p["desc"])}</description>' if p.get('desc') else '') + (f'<count>{p["q"]}</count>' if p.get('q') is not None else '') + '</offer>')
+    if im:
+        g.append(f'<item><g:id>{E(p["sku"])}</g:id><g:title>{E(p["name"][:150])}</g:title><g:description>{E(p.get("desc") or p["name"])}</g:description><g:link>{p["url"]}</g:link><g:image_link>{E(im)}</g:image_link>' +
+                 f'<g:availability>{"in_stock" if av else "backorder"}</g:availability><g:price>{p["price"]} RUB</g:price><g:condition>new</g:condition>' +
+                 (f'<g:brand>{E(b)}</g:brand>' if b else '<g:identifier_exists>no</g:identifier_exists>') + f'<g:mpn>{E(p["sku"])}</g:mpn><g:product_type>{E(c)} &gt; {E(s)}</g:product_type></item>')
+yml.append('</offers></shop></yml_catalog>\n'); g.append('</channel></rss>\n')
+open(os.path.join(ROOT, 'yml.xml'), 'w', encoding='utf-8').write(''.join(yml))
+open(os.path.join(ROOT, 'google.xml'), 'w', encoding='utf-8').write(''.join(g))
+print('products', len(P), 'categories', len(cats), 'subpages', len(sid), 'urls', len(urls), 'google items', len(g) - 3)
