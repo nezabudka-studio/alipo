@@ -1,2 +1,4 @@
 tools/*.log
 tools/*.err
+
+tools/me/
