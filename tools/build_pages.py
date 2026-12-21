@@ -133,7 +133,7 @@ for c, subs in cats.items():
     listing(c, cslug[c], [('Главная','/'), (c, f'/c/{cslug[c]}/')], allp, INTRO.get(c, c), sublist, key=c)
     for s, v in subs.items():
         if sslug[(c, s)] == cslug[c]: continue
-        listing(s, sslug[(c, s)], [('Главная','/'), (c, f'/c/{cslug[c]}/'), (s, f'/c/{sslug[(c,s)]}/')], v, f'{s} — раздел «{c}» в каталоге ALIPO.')
+        listing(s, sslug[(c, s)], [('Главная','/'), (c, f'/c/{cslug[c]}/'), (s, f'/c/{sslug[(c,s)]}/')], v, f'{s} — раздел «{c}» в каталоге ALIPO.', key=f'{c}|{s}')
 
 for f in ('offer.html', 'privacy.html'): urls.append((BASE + '/' + f, '0.3'))
 open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
