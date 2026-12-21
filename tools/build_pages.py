@@ -97,13 +97,23 @@ for p in P:
     write('p/' + p['slug'], page(f"{p['name']} — купить, цена {price} ₽ | ALIPO", desc, canon, body, ld))
     urls.append((canon, '0.6')); p['url'] = canon
 
-def listing(title, rel, path, items, intro, subs=None):
+TX = json.load(open(os.path.join(ROOT, 'tools', 'cat_texts.json'), encoding='utf-8')) if os.path.exists(os.path.join(ROOT, 'tools', 'cat_texts.json')) else {}
+def listing(title, rel, path, items, intro, subs=None, key=None):
     bc, bld = crumbs(path)
     sl = ''.join(f'<a class="btn" style="margin:4px;padding:6px 12px;font-weight:400;background:#fff;border:1px solid #e3e6eb" href="/c/{u}/">{E(n)} ({k})</a>' for n, u, k in (subs or []))
     cards = ''.join(f'<a class="it" href="/p/{p["slug"]}/">' + (f'<img src="{E(img(p))}" alt="{E(p["name"])}" loading="lazy">' if img(p) else '') +
                     f'<span>{E(p["name"])}</span><b>{p["price"]:,} ₽</b></a>'.replace(',', ' ') for p in items)
-    body = f'{bc}<h1>{E(title)}</h1><p>{E(intro)}</p><div>{sl}</div><p>{len(items)} товаров</p><div class="grid">{cards}</div>'
-    ld = {'@context':'https://schema.org','@graph':[{'@type':'CollectionPage','name':title,'url':BASE+f'/c/{rel}/'}, bld]}
+    tx = TX.get(key) if key else None
+    extra = ''
+    graph = [{'@type':'CollectionPage','name':title,'url':BASE+f'/c/{rel}/'}, bld]
+    if tx:
+        extra = f'<section class="seo" style="background:#fff;border:1px solid #e3e6eb;border-radius:10px;padding:8px 20px;margin-top:24px">{tx["html"]}'
+        if tx.get('faq'):
+            extra += '<h2>Частые вопросы</h2>' + ''.join(f'<h3 style="font-size:16px;margin-bottom:4px">{E(q)}</h3><p style="margin-top:0">{E(a)}</p>' for q, a in tx['faq'])
+            graph.append({'@type':'FAQPage','mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q, a in tx['faq']]})
+        extra += '</section>'
+    body = f'{bc}<h1>{E(title)}</h1><p>{E(intro)}</p><div>{sl}</div><p>{len(items)} товаров</p><div class="grid">{cards}</div>{extra}'
+    ld = {'@context':'https://schema.org','@graph':graph}
     write('c/' + rel, page(f'{title} — купить, цены | ALIPO', f'{title}: {len(items)} товаров с ценами и наличием. Интернет-магазин ALIPO, доставка по России.', BASE+f'/c/{rel}/', body, ld))
     urls.append((BASE + f'/c/{rel}/', '0.8'))
 
@@ -120,7 +130,7 @@ INTRO = {'Смесители':'Смесители Wonzon & Woghand для кух
 for c, subs in cats.items():
     allp = [p for v in subs.values() for p in v]
     sublist = [(s, sslug[(c, s)], len(v)) for s, v in sorted(subs.items()) if sslug[(c, s)] != cslug[c]]
-    listing(c, cslug[c], [('Главная','/'), (c, f'/c/{cslug[c]}/')], allp, INTRO.get(c, c), sublist)
+    listing(c, cslug[c], [('Главная','/'), (c, f'/c/{cslug[c]}/')], allp, INTRO.get(c, c), sublist, key=c)
     for s, v in subs.items():
         if sslug[(c, s)] == cslug[c]: continue
         listing(s, sslug[(c, s)], [('Главная','/'), (c, f'/c/{cslug[c]}/'), (s, f'/c/{sslug[(c,s)]}/')], v, f'{s} — раздел «{c}» в каталоге ALIPO.')
