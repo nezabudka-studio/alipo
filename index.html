@@ -171,11 +171,24 @@ function upd(){cc.textContent=Object.keys(cart).length;cs.textContent=rub(sum())
 function drawLines(){const e=Object.entries(cart);lines.innerHTML=e.length?e.map(([k,q])=>`<div class="row"><div class="n">${esc(BY[k].name)}<br><small>${rub(BY[k].price)} / ${BY[k].unit}</small></div><div class="qty"><button onclick="chg('${k}',-1)">−</button>${q} ${BY[k].unit}<button onclick="chg('${k}',1)">+</button></div></div>`).join(""):"<p>Корзина пуста</p>";tot.textContent=e.length?"Итого: "+rub(sum()):"";order.style.display=e.length?"block":"none"}
 function openCart(){drawLines();drawer.classList.add("open")}function closeCart(){drawer.classList.remove("open")}
 function toast(t){const el=document.getElementById("toast");el.textContent=t;el.style.display="block";clearTimeout(el._t);el._t=setTimeout(()=>el.style.display="none",1600)}
-function submitOrder(ev){ev.preventDefault();const f=new FormData(order),no="A"+Date.now().toString().slice(-6);
- const body=`Заказ ${no}\n\n`+Object.entries(cart).map(([k,q])=>`${k} ${BY[k].name} — ${q} ${BY[k].unit} × ${BY[k].price} = ${rub(BY[k].price*q)}`).join("\n")+`\n\nИтого: ${rub(sum())}\n\n`+[...f.entries()].map(([a,b])=>`${a}: ${b}`).join("\n");
- location.href=`mailto:${ORDER_EMAIL}?subject=${encodeURIComponent("Заказ "+no+" с сайта alipo.ru")}&body=${encodeURIComponent(body)}`;
- if(PAY_URL&&f.get("pay").includes("онлайн"))setTimeout(()=>location.href=PAY_URL,800);
- cart={};save();upd();closeCart();toast("Заказ "+no+" сформирован. Мы свяжемся с вами.");return false}
+const LBL={type:"Покупатель",name:"Имя / организация",phone:"Телефон",email:"E-mail",delivery:"Доставка",address:"Адрес доставки",pay:"Оплата",comment:"Комментарий"};
+const ORDER_URL="https://formsubmit.co/ajax/"+ORDER_EMAIL;
+function submitOrder(ev){ev.preventDefault();const f=new FormData(order),btn=order.querySelector(".primary");
+ const d=new Date(),no="A"+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+String(Date.now()).slice(-4);
+ const items=Object.entries(cart).map(([k,q],i)=>`${i+1}. ${k} — ${BY[k].name}\n   ${q} ${BY[k].unit} × ${rub(BY[k].price)} = ${rub(BY[k].price*q)}${BY[k].q!=null?(BY[k].q>0?` (на складе: ${BY[k].q})`:" (под заказ)"):""}`).join("\n");
+ const data={"_subject":`Заказ ${no} с сайта alipo.ru — ${rub(sum())}`,"_template":"box","_captcha":"false","_replyto":f.get("email"),
+  "_autoresponse":`Здравствуйте! Мы получили ваш заказ ${no} на сумму ${rub(sum())}. Менеджер свяжется с вами, подтвердит наличие и пришлёт ссылку на оплату или счёт. ALIPO, alipo.ru`,
+  "Номер заказа":no,"Товары":items,"Итого":rub(sum())};
+ for(const [k,v] of f.entries())if(LBL[k])data[LBL[k]]=v||"—";
+ btn.disabled=true;btn.textContent="Отправляем…";
+ fetch(ORDER_URL,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(data)})
+ .then(r=>r.json()).then(j=>{if(!(j.success===true||j.success==="true"))throw 0;
+   if(PAY_URL&&String(f.get("pay")).includes("онлайн"))setTimeout(()=>location.href=PAY_URL,1500);
+   cart={};save();upd();order.reset();closeCart();
+   pbody.innerHTML=`<h2>Заказ ${no} принят</h2><p>Спасибо! Мы отправили подтверждение на ${esc(f.get("email"))}. Менеджер свяжется с вами по телефону ${esc(f.get("phone"))}, подтвердит наличие и сроки и пришлёт ссылку на оплату или счёт.</p><button class="primary" onclick="closeP()">Хорошо</button>`;pm.classList.add("open")})
+ .catch(()=>{toast("Не удалось отправить заказ. Попробуйте ещё раз или позвоните нам.");
+   pbody.innerHTML=`<h2>Заказ не отправлен</h2><p>Сеть или сервис приёма заказов не ответили. Корзина сохранена — попробуйте ещё раз через минуту, или отправьте заказ письмом на <b>${ORDER_EMAIL}</b>.</p><button class="primary" onclick="closeP()">Понятно</button>`;pm.classList.add("open")})
+ .finally(()=>{btn.disabled=false;btn.textContent="Оформить заказ"});return false}
 document.getElementById("q").oninput=()=>{shown=48;render()};sort.onchange=render;instock.onchange=()=>{shown=48;render()};subsel.onchange=()=>{sub=subsel.value;shown=48;render()};more.onclick=()=>{shown+=48;render()};
 index();renderCats();render();upd();
 fetch("ww.json").then(r=>r.json()).then(d=>{P=d.concat(P);index();renderCats();render();upd()}).catch(()=>{});
