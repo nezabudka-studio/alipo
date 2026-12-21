@@ -38,3 +38,27 @@ for r in ws.iter_rows(min_row=3,values_only=True):
   P.append(d)
 json.dump(P,open(out,'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 import collections;print('in stock',sum(1 for p in P if p.get('q',0)>0));print(len(P),collections.Counter(p['cat'] for p in P),collections.Counter(p.get('b') for p in P))
+
+# --- медиа из базы материалов (tools/ww_index.json, tools/ww_media.json) ---
+import os,urllib.parse
+T=os.path.dirname(os.path.abspath(__file__))
+B='https://designdocs.wonzonwoghand.ru/api/download?path='
+ix=os.path.join(T,'ww_index.json'); md=os.path.join(T,'ww_media.json')
+if os.path.exists(ix):
+  I=json.load(open(ix,encoding='utf-8'))
+  man=[(re.findall(r'WW-[A-Z0-9]+(?:-[A-Z0-9]+)*',p.rsplit('/',1)[1].upper()),p) for p in I if '/Инструкции/' in p and p.lower().endswith('.pdf')]
+  for d in P:
+    s=d['sku'].upper()
+    for codes,p in man:
+      if any(s==c or s.startswith(c+'-') for c in codes):
+        d['man']=B+urllib.parse.quote(p); break
+  docs={'catalogs':[[p.rsplit('/',1)[1][:-4].replace('_',' ').strip(),B+urllib.parse.quote(p)] for p in I if p.startswith('/1.')],
+        'certs':[[p.rsplit('/',1)[1][:-4].replace('_',' ').strip(),B+urllib.parse.quote(p)] for p in I if '/Сертификаты' in p and p.lower().endswith('.pdf')]}
+  json.dump(docs,open(os.path.join(os.path.dirname(out),'ww_docs.json'),'w',encoding='utf-8'),ensure_ascii=False)
+  print('manuals',sum(1 for d in P if 'man' in d))
+if os.path.exists(md):
+  M=json.load(open(md))
+  for d in P:
+    if d['sku'] in M: d['ph']=len(M[d['sku']])
+  print('with gallery',sum(1 for d in P if 'ph' in d))
+json.dump(P,open(out,'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
