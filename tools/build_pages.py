@@ -44,10 +44,21 @@ table{border-collapse:collapse;width:100%;font-size:14px}td{border-bottom:1px so
 @media(max-width:700px){.card{grid-template-columns:1fr}}"""
 
 METRIKA = open(os.path.join(ROOT, 'tools', 'metrika.html'), encoding='utf-8').read() if os.path.exists(os.path.join(ROOT, 'tools', 'metrika.html')) else ''
-def page(title, desc, canon, body, ld):
+def ptitle(name, price):
+    # title до 65 знаков: сначала с ценой, затем короче; длинное название остаётся как есть
+    for suf in (f' — купить, цена {price} ₽ | ALIPO', ' — купить | ALIPO', ' | ALIPO'):
+        if len(name + suf) <= 65: return name + suf
+    return name
+
+def plural(n):
+    w = 'товар' if n % 10 == 1 and n % 100 != 11 else 'товара' if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14) else 'товаров'
+    return f'{n} {w}'
+
+def page(title, desc, canon, body, ld, ogimg=None, ogtype="website"):
+    og = f'<meta property="og:type" content="{ogtype}"><meta property="og:image" content="{E(ogimg or BASE + "/og.png")}"><meta property="og:locale" content="ru_RU"><meta name="twitter:card" content="summary_large_image">'
     return f"""<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(title)}</title><meta name="description" content="{E(desc)}"><link rel="canonical" href="{canon}">
-<meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{canon}"><meta property="og:site_name" content="ALIPO">
+<meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{canon}"><meta property="og:site_name" content="ALIPO">{og}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>{CSS}</style>{METRIKA}<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script></head><body>
 <header><div class="w"><a class="logo" href="/" aria-label="ALIPO"><img src="/logo-white.svg" alt="ALIPO" height="34"></a><a href="/">Каталог</a><a href="mailto:info@alipo.ru" style="margin-left:auto">info@alipo.ru</a></div></header>
 <div class="w">{body}</div><footer><div class="w">ALIPO — сантехника, обогрев труб, измерительный инструмент, дорожное оборудование. <a href="/">Каталог</a> · <a href="/about.html">О компании</a> · <a href="/offer.html">Оферта</a> · <a href="/privacy.html">Конфиденциальность</a> · <a href="mailto:info@alipo.ru">info@alipo.ru</a></div></footer></body></html>"""
@@ -101,7 +112,7 @@ for p in P:
           'brand':{'@type':'Brand','name':BRAND(p)} if BRAND(p) else None,'category':f'{c} / {s}','description':p.get('desc') or p['name'],'offers':offer}, bld]}
     ld['@graph'][0] = {k: v for k, v in ld['@graph'][0].items() if v}
     desc = f"{p['name']} — купить в ALIPO за {price} ₽." + (' В наличии.' if avail else ' Под заказ.' if avail is False else '') + ' Доставка по России.'
-    write('p/' + p['slug'], page(f"{p['name']} — купить, цена {price} ₽ | ALIPO", desc, canon, body, ld))
+    write('p/' + p['slug'], page(ptitle(p['name'], price), desc, canon, body, ld, imgs[0] if imgs else None, 'product'))
     urls.append((canon, '0.6')); p['url'] = canon
 
 TX = json.load(open(os.path.join(ROOT, 'tools', 'cat_texts.json'), encoding='utf-8')) if os.path.exists(os.path.join(ROOT, 'tools', 'cat_texts.json')) else {}
@@ -119,9 +130,9 @@ def listing(title, rel, path, items, intro, subs=None, key=None):
             extra += '<h2>Частые вопросы</h2>' + ''.join(f'<h3 style="font-size:16px;margin-bottom:4px">{E(q)}</h3><p style="margin-top:0">{E(a)}</p>' for q, a in tx['faq'])
             graph.append({'@type':'FAQPage','mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q, a in tx['faq']]})
         extra += '</section>'
-    body = f'{bc}<h1>{E(title)}</h1><p>{E(intro)}</p><div>{sl}</div><p>{len(items)} товаров</p><div class="grid">{cards}</div>{extra}'
+    body = f'{bc}<h1>{E(title)}</h1><p>{E(intro)}</p><div>{sl}</div><p>{plural(len(items))}</p><div class="grid">{cards}</div>{extra}'
     ld = {'@context':'https://schema.org','@graph':graph}
-    write('c/' + rel, page(f'{title} — купить, цены | ALIPO', f'{title}: {len(items)} товаров с ценами и наличием. Интернет-магазин ALIPO, доставка по России.', BASE+f'/c/{rel}/', body, ld))
+    write('c/' + rel, page(f'{title} — купить, цены | ALIPO', f'{title}: {plural(len(items))} с ценами и наличием. Интернет-магазин ALIPO, доставка по России.', BASE+f'/c/{rel}/', body, ld))
     urls.append((BASE + f'/c/{rel}/', '0.8'))
 
 INTRO = {'Смесители':'Смесители Wonzon & Woghand для кухни, раковины, ванны, душа и биде: однорычажные, термостатические, встраиваемые и с гигиеническим душем.',
@@ -152,6 +163,7 @@ for p in P:
     d['u'] = p['slug']; slim.append(d)
 ip = os.path.join(ROOT, 'index.html'); ih = open(ip, encoding='utf-8').read()
 ih = re.sub(r'const CATV="[^"]*"', 'const CATV="' + datetime.datetime.now().strftime('%y%m%d%H%M') + '"', ih)
+ih = re.sub(r'https?://alipo\.ru(?=/)', BASE, ih)  # canonical, og и JSON-LD главной — на текущий BASE
 open(ip, 'w', encoding='utf-8').write(ih)
 open(os.path.join(ROOT, 'cat.json'), 'w', encoding='utf-8').write(json.dumps(slim, ensure_ascii=False, separators=(',', ':')))
 for f in ('offer.html', 'privacy.html', 'about.html'): urls.append((BASE + '/' + f, '0.3'))
