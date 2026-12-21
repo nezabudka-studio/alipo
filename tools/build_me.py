@@ -121,3 +121,13 @@ if '--img' in sys.argv or True:
             if ph.get(p['sku']): p['ph'] = ph[p['sku']]
         json.dump(P, open(out, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
         print('photos', sum(1 for p in P if p.get('ph')), 'of', len(P))
+
+# фото с сайта поставщика (tools/me_media.py) имеют приоритет над фото из PDF
+import os
+mf = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'me_media.json')
+if os.path.exists(mf):
+    M = json.load(open(mf, encoding='utf-8'))
+    for p in P:
+        if p['sku'] in M: p['ph'] = M[p['sku']]['ph']; p['src'] = M[p['sku']]['url']
+    json.dump(P, open(out, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print('site photos', sum(1 for p in P if p['sku'] in M))
