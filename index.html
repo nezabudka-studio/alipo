@@ -173,22 +173,23 @@ function openCart(){drawLines();drawer.classList.add("open")}function closeCart(
 function toast(t){const el=document.getElementById("toast");el.textContent=t;el.style.display="block";clearTimeout(el._t);el._t=setTimeout(()=>el.style.display="none",1600)}
 const LBL={type:"Покупатель",name:"Имя / организация",phone:"Телефон",email:"E-mail",delivery:"Доставка",address:"Адрес доставки",pay:"Оплата",comment:"Комментарий"};
 const ORDER_URL="https://formsubmit.co/ajax/"+ORDER_EMAIL;
+const SB="https://ucefqsigbgfuyxumoqzm.supabase.co",SBK="sb_publishable_n_jEOwCOyAB9h5lOgCtJzw_gyKL7oBj";
+const sbPost=(path,body)=>fetch(SB+"/rest/v1/"+path,{method:"POST",headers:{apikey:SBK,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(body)});
 function submitOrder(ev){ev.preventDefault();const f=new FormData(order),btn=order.querySelector(".primary");
  const d=new Date(),no="A"+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+String(Date.now()).slice(-4);
- const items=Object.entries(cart).map(([k,q],i)=>`${i+1}. ${k} — ${BY[k].name}\n   ${q} ${BY[k].unit} × ${rub(BY[k].price)} = ${rub(BY[k].price*q)}${BY[k].q!=null?(BY[k].q>0?` (на складе: ${BY[k].q})`:" (под заказ)"):""}`).join("\n");
- const data={"_subject":`Заказ ${no} с сайта alipo.ru — ${rub(sum())}`,"_template":"box","_captcha":"false","_replyto":f.get("email"),
-  "_autoresponse":`Здравствуйте! Мы получили ваш заказ ${no} на сумму ${rub(sum())}. Менеджер свяжется с вами, подтвердит наличие и пришлёт ссылку на оплату или счёт. ALIPO, alipo.ru`,
-  "Номер заказа":no,"Товары":items,"Итого":rub(sum())};
- for(const [k,v] of f.entries())if(LBL[k])data[LBL[k]]=v||"—";
- btn.disabled=true;btn.textContent="Отправляем…";
- fetch(ORDER_URL,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(data)})
- .then(r=>r.json()).then(j=>{if(!(j.success===true||j.success==="true"))throw 0;
-   if(PAY_URL&&String(f.get("pay")).includes("онлайн"))setTimeout(()=>location.href=PAY_URL,1500);
+ const lines=Object.entries(cart).map(([k,q])=>({sku:k,name:BY[k].name,qty:q,unit:BY[k].unit,price:BY[k].price,stock:BY[k].q??null}));
+ const items=lines.map((l,i)=>`${i+1}. ${l.sku} — ${l.name}\n   ${l.qty} ${l.unit} × ${rub(l.price)} = ${rub(l.price*l.qty)}${l.stock!=null?(l.stock>0?` (на складе: ${l.stock})`:" (под заказ)"):""}`).join("\n");
+ const cust={};for(const [k,v] of f.entries())if(LBL[k])cust[LBL[k]]=v||"—";
+ const total=sum();
+ const done=()=>{if(PAY_URL&&String(f.get("pay")).includes("онлайн"))setTimeout(()=>location.href=PAY_URL,1500);
    cart={};save();upd();order.reset();closeCart();
-   pbody.innerHTML=`<h2>Заказ ${no} принят</h2><p>Спасибо! Мы отправили подтверждение на ${esc(f.get("email"))}. Менеджер свяжется с вами по телефону ${esc(f.get("phone"))}, подтвердит наличие и сроки и пришлёт ссылку на оплату или счёт.</p><button class="primary" onclick="closeP()">Хорошо</button>`;pm.classList.add("open")})
- .catch(()=>{toast("Не удалось отправить заказ. Попробуйте ещё раз или позвоните нам.");
-   pbody.innerHTML=`<h2>Заказ не отправлен</h2><p>Сеть или сервис приёма заказов не ответили. Корзина сохранена — попробуйте ещё раз через минуту, или отправьте заказ письмом на <b>${ORDER_EMAIL}</b>.</p><button class="primary" onclick="closeP()">Понятно</button>`;pm.classList.add("open")})
+   pbody.innerHTML=`<h2>Заказ ${no} принят</h2><p>Спасибо! Подтверждение придёт на ${esc(f.get("email"))}. Менеджер свяжется с вами по телефону ${esc(f.get("phone"))}, подтвердит наличие и сроки и пришлёт ссылку на оплату или счёт.</p><button class="primary" onclick="closeP()">Хорошо</button>`;pm.classList.add("open")};
+ const fallback=()=>fetch(ORDER_URL,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(Object.assign({"_subject":`Заказ ${no} с сайта alipo.ru — ${rub(total)}`,"_template":"box","_captcha":"false","_replyto":f.get("email"),"Номер заказа":no,"Товары":items,"Итого":rub(total)},cust))}).then(r=>r.json()).then(j=>{if(!(j.success===true||j.success==="true"))throw 0});
+ btn.disabled=true;btn.textContent="Отправляем…";
+ sbPost("orders",{order_no:no,total,items_text:items,customer:cust,items:lines}).then(r=>{if(!r.ok)throw 0}).catch(fallback).then(done)
+ .catch(()=>{pbody.innerHTML=`<h2>Заказ не отправлен</h2><p>Не удалось связаться с сервером. Корзина сохранена — попробуйте ещё раз через минуту, позвоните нам или напишите на <b>${ORDER_EMAIL}</b>.</p><button class="primary" onclick="closeP()">Понятно</button>`;pm.classList.add("open")})
  .finally(()=>{btn.disabled=false;btn.textContent="Оформить заказ"});return false}
+try{if(!sessionStorage.getItem("alipo_ping")){sessionStorage.setItem("alipo_ping",1);sbPost("rpc/ping",{}).catch(()=>{})}}catch(e){}
 document.getElementById("q").oninput=()=>{shown=48;render()};sort.onchange=render;instock.onchange=()=>{shown=48;render()};subsel.onchange=()=>{sub=subsel.value;shown=48;render()};more.onclick=()=>{shown+=48;render()};
 index();renderCats();render();upd();
 fetch("ww.json").then(r=>r.json()).then(d=>{P=d.concat(P);index();renderCats();render();upd()}).catch(()=>{});
