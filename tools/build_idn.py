@@ -48,5 +48,6 @@ if os.path.exists(mf):
   M=json.load(open(mf,encoding='utf-8'))
   for p in P:
     if M.get(p['sku']): p['ph']=M[p['sku']]
+P=[p for p in P if p.get('ph')]  # только позиции с фото со страницы idn500.ru
 json.dump(P,open(out,'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 import collections;c=collections.Counter(p['sub'] for p in P);print(len(P),len(c));print(c.most_common())
