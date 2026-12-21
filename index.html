@@ -53,6 +53,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr
 .badge{position:absolute;top:10px;left:10px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:4px;z-index:1}.badge.new{background:#1a7f4b;color:#fff}.badge.sale{background:#e63946;color:#fff}
 .pv{background:#fff;text-align:center;margin:10px 0}.pv img{max-width:100%;max-height:340px}.spec{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}.spec td{border-bottom:1px solid var(--line);padding:6px 4px}.spec td:first-child{color:var(--muted);width:40%}.docs a{display:inline-block;margin:4px 10px 4px 0;font-size:14px}
 @media(max-width:800px){aside{flex-wrap:nowrap}.grp{display:none}}
+.av{font-size:13px;margin-top:4px}.av.ok{color:var(--ok)}.av.no{color:#b26b00}
 </style>
 </head>
 <body>
@@ -73,7 +74,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr
   <aside id="cats"></aside>
   <main>
     <div class="bar"><h2 id="title">Все товары</h2>
-      <span id="found" style="color:var(--muted);font-size:14px"></span><select id="subsel"></select><select id="sort"><option value="">По популярности</option><option value="asc">Сначала дешевле</option><option value="desc">Сначала дороже</option></select></div>
+      <span id="found" style="color:var(--muted);font-size:14px"></span><label style="font-size:14px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="instock" style="width:auto"> Только в наличии</label><select id="subsel"></select><select id="sort"><option value="">По популярности</option><option value="asc">Сначала дешевле</option><option value="desc">Сначала дороже</option></select></div>
     <div class="grid" id="grid"></div><button id="more" class="primary" style="max-width:320px;display:block;margin:20px auto">Показать ещё</button>
   </main>
 </div>
@@ -142,19 +143,21 @@ function render(){const q=document.getElementById("q").value.toLowerCase().trim(
  const subs=[...new Set(l.map(p=>p.sub).filter(Boolean))].sort();
  subsel.innerHTML='<option value="">Все подкатегории</option>'+subs.map(s=>`<option ${s===sub?"selected":""}>${esc(s)}</option>`).join("");subsel.style.display=subs.length>1?"":"none";
  if(sub)l=l.filter(p=>p.sub===sub);
+ if(instock.checked)l=l.filter(p=>p.q==null||p.q>0);
  if(q)l=l.filter(p=>(p.name+" "+p.sku+" "+(p.col||"")).toLowerCase().includes(q));
- if(sort.value)l.sort((a,b)=>sort.value==="asc"?a.price-b.price:b.price-a.price);
+ if(sort.value)l.sort((a,b)=>sort.value==="asc"?a.price-b.price:b.price-a.price);else l.sort((a,b)=>(b.q==null||b.q>0)-(a.q==null||a.q>0));
  title.textContent=q?`Поиск: «${q}»`:(cat==="all"?"Все товары":cat==="@new"?"Новинки":cat==="@sale"?"Акция −30%":NAME[cat]||cat);
  found.textContent=l.length+" товаров";
- grid.innerHTML=l.slice(0,shown).map(p=>`<div class="item">${p.b?`<span class="badge ${p.b}">${p.b=="new"?"Новинка":"−30%"}</span>`:""}<div class="pic" onclick="openP('${p.sku}')">${p.img?`<img loading="lazy" src="${esc(p.img)}" alt="">`:ICON[p.cat]||"📦"}</div><h3 onclick="openP('${p.sku}')">${esc(p.name)}</h3><div class="sku">Арт. ${esc(p.sku)}</div><div class="price">${rub(p.price)} ${p.old?`<s>${rub(p.old)}</s>`:""}<small> / ${p.unit}</small></div><button class="add" onclick="add('${p.sku}')">В корзину</button></div>`).join("")||"<p>Ничего не найдено. Позвоните нам — подберём.</p>";
+ grid.innerHTML=l.slice(0,shown).map(p=>`<div class="item">${p.b?`<span class="badge ${p.b}">${p.b=="new"?"Новинка":"−30%"}</span>`:""}<div class="pic" onclick="openP('${p.sku}')">${p.img?`<img loading="lazy" src="${esc(p.img)}" alt="">`:ICON[p.cat]||"📦"}</div><h3 onclick="openP('${p.sku}')">${esc(p.name)}</h3><div class="sku">Арт. ${esc(p.sku)}</div>${av(p)}<div class="price">${rub(p.price)} ${p.old?`<s>${rub(p.old)}</s>`:""}<small> / ${p.unit}</small></div><button class="add" onclick="add('${p.sku}')">В корзину</button></div>`).join("")||"<p>Ничего не найдено. Позвоните нам — подберём.</p>";
  more.style.display=l.length>shown?"":"none"}
 function openP(k){const p=BY[k],row=(a,b)=>b?`<tr><td>${a}</td><td>${esc(b)}</td></tr>`:"",lk=(u,t)=>u?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:"";
- pbody.innerHTML=`<div class="pv">${p.img?`<img src="${esc(p.img)}" alt="">`:`<div class="pic">${ICON[p.cat]||"📦"}</div>`}</div><h2>${esc(p.name)}</h2><div class="sku">Арт. ${esc(p.sku)}${p.sub?" · "+esc(p.sub):""}</div>
+ pbody.innerHTML=`<div class="pv">${p.img?`<img src="${esc(p.img)}" alt="">`:`<div class="pic">${ICON[p.cat]||"📦"}</div>`}</div><h2>${esc(p.name)}</h2><div class="sku">Арт. ${esc(p.sku)}${p.sub?" · "+esc(p.sub):""}</div>${av(p,1)}
  <div class="price">${rub(p.price)} ${p.old?`<s>${rub(p.old)}</s>`:""}</div>${p.desc?`<p>${esc(p.desc)}</p>`:""}
  <table class="spec">${row("Коллекция",p.col)}${row("Материал",p.mat)}${row("Цвет",p.color)}${row("Поверхность",p.surf)}${row("Монтаж",p.mount)}${row("Комплектация",p.kit)}${row("Гарантия",p.war)}${row("Страна",p.country)}</table>
  <div class="docs">${lk(p.man,"📄 Руководство по эксплуатации")} ${lk(p.m3d,"🧊 3D-модель")} ${lk(p.det,"📘 Детальное описание")}</div>
  <button class="primary" onclick="add('${p.sku}');closeP()">В корзину</button>`;pm.classList.add("open")}
 function closeP(){pm.classList.remove("open")}
+function av(p,full){if(p.q==null)return"";return p.q>0?`<div class="av ok">● В наличии${full?": "+p.q+" шт.":p.q<=3?" (мало)":""}</div>`:`<div class="av no">● Под заказ — срок уточнит менеджер</div>`}
 function step(p){return p.unit==="м"?(p.cat==="cable"?10:4):1}
 function add(k){cart[k]=(cart[k]||0)+step(BY[k]);save();upd();toast("Добавлено: "+BY[k].name)}
 function chg(k,d){cart[k]=(cart[k]||0)+d*step(BY[k]);if(cart[k]<=0)delete cart[k];save();upd();drawLines()}
@@ -168,7 +171,7 @@ function submitOrder(ev){ev.preventDefault();const f=new FormData(order),no="A"+
  location.href=`mailto:${ORDER_EMAIL}?subject=${encodeURIComponent("Заказ "+no+" с сайта alipo.ru")}&body=${encodeURIComponent(body)}`;
  if(PAY_URL&&f.get("pay").includes("онлайн"))setTimeout(()=>location.href=PAY_URL,800);
  cart={};save();upd();closeCart();toast("Заказ "+no+" сформирован. Мы свяжемся с вами.");return false}
-document.getElementById("q").oninput=()=>{shown=48;render()};sort.onchange=render;subsel.onchange=()=>{sub=subsel.value;shown=48;render()};more.onclick=()=>{shown+=48;render()};
+document.getElementById("q").oninput=()=>{shown=48;render()};sort.onchange=render;instock.onchange=()=>{shown=48;render()};subsel.onchange=()=>{sub=subsel.value;shown=48;render()};more.onclick=()=>{shown+=48;render()};
 index();renderCats();render();upd();
 fetch("ww.json").then(r=>r.json()).then(d=>{P=d.concat(P);index();renderCats();render();upd()}).catch(()=>{});
 </script>

@@ -1,5 +1,12 @@
 import openpyxl,json,re,sys
 src,price,out=sys.argv[1:4]
+stock_f=sys.argv[4] if len(sys.argv)>4 else None
+import csv
+ST={}
+if stock_f:
+  for r in list(csv.reader(open(stock_f,encoding='utf-8-sig'),delimiter=';'))[1:]:
+    try: ST[r[1].strip()]=int(float(r[3] or 0))
+    except: pass
 G={'Смесители':['Смесител','Изливы'],'Душевые системы':['Душев','душ','Лейки','Шланг','Верхний','Кронштейн','Встраиваемые душевые','Встраиваемые модули'],
  'Полотенцесушители':['Полотенцесушител'],'Аксессуары для ванной':['Полотенцедерж','Крючки','Держатели','Полки','Мыльниц','ершик','Дозатор','Стакан','Кольца','Стойки для полотенец','Наборы аксесс','Водосгон'],
  'Унитазы, инсталляции, трапы':['Унитаз','Инсталляц','Кнопки','Биде','Крышки','Трап','трап','лотки','Системы слива'],
@@ -27,6 +34,7 @@ for r in ws.iter_rows(min_row=3,values_only=True):
     x=v(r[i])
     if x: d[k]=x[:600]
   if d.get('desc')==d['name'] or (d.get('desc') or '').strip()==(d['name'] or '').split(' (')[0].strip(): d.pop('desc',None)
+  if stock_f: d['q']=ST.get(sku,0)
   P.append(d)
 json.dump(P,open(out,'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
-import collections;print(len(P),collections.Counter(p['cat'] for p in P),collections.Counter(p.get('b') for p in P))
+import collections;print('in stock',sum(1 for p in P if p.get('q',0)>0));print(len(P),collections.Counter(p['cat'] for p in P),collections.Counter(p.get('b') for p in P))
