@@ -43,11 +43,12 @@ table{border-collapse:collapse;width:100%;font-size:14px}td{border-bottom:1px so
 .it img{height:130px;object-fit:contain;margin-bottom:8px}.it b{margin-top:auto}h1{font-size:26px;line-height:1.2}footer{margin-top:40px;background:#10151d;color:#aeb6c2;padding:24px 0;font-size:14px}footer a{color:#cfd6e0}
 @media(max-width:700px){.card{grid-template-columns:1fr}}"""
 
+METRIKA = open(os.path.join(ROOT, 'tools', 'metrika.html'), encoding='utf-8').read() if os.path.exists(os.path.join(ROOT, 'tools', 'metrika.html')) else ''
 def page(title, desc, canon, body, ld):
     return f"""<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(title)}</title><meta name="description" content="{E(desc)}"><link rel="canonical" href="{canon}">
 <meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{canon}"><meta property="og:site_name" content="ALIPO">
-<style>{CSS}</style><script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script></head><body>
+<style>{CSS}</style>{METRIKA}<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script></head><body>
 <header><div class="w"><a class="logo" href="/"><b>A</b>ALIPO</a><a href="/">Каталог</a><a href="mailto:info@alipo.ru" style="margin-left:auto">info@alipo.ru</a></div></header>
 <div class="w">{body}</div><footer><div class="w">ALIPO — сантехника, обогрев труб, измерительный инструмент, дорожное оборудование. <a href="/">Каталог</a> · <a href="/offer.html">Оферта</a> · <a href="/privacy.html">Конфиденциальность</a> · <a href="mailto:info@alipo.ru">info@alipo.ru</a></div></footer></body></html>"""
 
@@ -83,7 +84,7 @@ for p in P:
     price = f'{p["price"]:,}'.replace(',', ' ')
     old = f' <s>{p["old"]:,} ₽</s>'.replace(',', ' ') if p.get('old') else ''
     body = f"""{bc}<div class="card"><div>{gal}</div><div><h1>{E(p['name'])}</h1><div class="pr">{price} ₽{old}</div>{stock}
-<p><button class="btn" onclick="try{{var c=JSON.parse(localStorage.getItem('alipo_cart2')||'{{}}');c['{E(p['sku'])}']=(c['{E(p['sku'])}']||0)+1;localStorage.setItem('alipo_cart2',JSON.stringify(c))}}catch(e){{}};location.href='/#cart'">В корзину</button></p>
+<p><button class="btn" onclick="try{{ymGoal('cart_add')}}catch(e){{}};try{{var c=JSON.parse(localStorage.getItem('alipo_cart2')||'{{}}');c['{E(p['sku'])}']=(c['{E(p['sku'])}']||0)+1;localStorage.setItem('alipo_cart2',JSON.stringify(c))}}catch(e){{}};location.href='/#cart'">В корзину</button></p>
 {f'<p>{E(p["desc"])}</p>' if p.get('desc') else ''}<table>{spec}</table>{docs}
 <p style="font-size:14px;color:#5d6675">Заказ оформляется на сайте, менеджер подтвердит наличие и сроки. Вопросы: <a href="mailto:info@alipo.ru">info@alipo.ru</a></p></div></div>
 <p><a href="{su}">← Все товары раздела «{E(s)}»</a></p>"""

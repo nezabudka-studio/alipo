@@ -56,6 +56,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr
 .av{font-size:13px;margin-top:4px}.av.ok{color:var(--ok)}.av.no{color:#b26b00}
 .gth{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}.gth img{width:64px;height:64px;object-fit:contain;background:#fff;border:2px solid var(--line);border-radius:6px;cursor:pointer;flex:none}.gth img.on{border-color:var(--acc2)}.dl{display:block;padding:8px 0;border-bottom:1px solid var(--line)}
 </style>
+<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115252139,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true});function ymGoal(g){try{ym(115252139,"reachGoal",g)}catch(e){}}</script><noscript><div><img src="https://mc.yandex.ru/watch/115252139" style="position:absolute;left:-9999px;" alt=""></div></noscript>
 </head>
 <body>
 <header><div class="wrap top">
@@ -165,7 +166,7 @@ function openP(k){const p=BY[k],row=(a,b)=>b?`<tr><td>${a}</td><td>${esc(b)}</td
 function closeP(){pm.classList.remove("open")}
 function av(p,full){if(p.q==null)return"";return p.q>0?`<div class="av ok">● В наличии${full?": "+p.q+" шт.":p.q<=3?" (мало)":""}</div>`:`<div class="av no">● Под заказ — срок уточнит менеджер</div>`}
 function step(p){return p.unit==="м"?(p.cat==="cable"?10:4):1}
-function add(k){cart[k]=(cart[k]||0)+step(BY[k]);save();upd();toast("Добавлено: "+BY[k].name)}
+function add(k){ymGoal("cart_add");cart[k]=(cart[k]||0)+step(BY[k]);save();upd();toast("Добавлено: "+BY[k].name)}
 function chg(k,d){cart[k]=(cart[k]||0)+d*step(BY[k]);if(cart[k]<=0)delete cart[k];save();upd();drawLines()}
 function sum(){return Object.entries(cart).reduce((s,[k,q])=>s+BY[k].price*q,0)}
 function upd(){cc.textContent=Object.keys(cart).length;cs.textContent=rub(sum())}
@@ -182,7 +183,7 @@ function submitOrder(ev){ev.preventDefault();const f=new FormData(order),btn=ord
  const items=lines.map((l,i)=>`${i+1}. ${l.sku} — ${l.name}\n   ${l.qty} ${l.unit} × ${rub(l.price)} = ${rub(l.price*l.qty)}${l.stock!=null?(l.stock>0?` (на складе: ${l.stock})`:" (под заказ)"):""}`).join("\n");
  const cust={};for(const [k,v] of f.entries())if(LBL[k])cust[LBL[k]]=v||"—";
  const total=sum();
- const done=()=>{if(PAY_URL&&String(f.get("pay")).includes("онлайн"))setTimeout(()=>location.href=PAY_URL,1500);
+ const done=()=>{ymGoal("order");if(PAY_URL&&String(f.get("pay")).includes("онлайн"))setTimeout(()=>location.href=PAY_URL,1500);
    cart={};save();upd();order.reset();closeCart();
    pbody.innerHTML=`<h2>Заказ ${no} принят</h2><p>Спасибо! Подтверждение придёт на ${esc(f.get("email"))}. Менеджер свяжется с вами, подтвердит наличие и сроки и пришлёт ссылку на оплату или счёт.</p><button class="primary" onclick="closeP()">Хорошо</button>`;pm.classList.add("open")};
  const fallback=()=>fetch(ORDER_URL,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(Object.assign({"_subject":`Заказ ${no} с сайта alipo.ru — ${rub(total)}`,"_template":"box","_captcha":"false","_replyto":f.get("email"),"Номер заказа":no,"Товары":items,"Итого":rub(total)},cust))}).then(r=>r.json()).then(j=>{if(!(j.success===true||j.success==="true"))throw 0});
@@ -193,7 +194,7 @@ function submitOrder(ev){ev.preventDefault();const f=new FormData(order),btn=ord
 try{if(!sessionStorage.getItem("alipo_ping")){sessionStorage.setItem("alipo_ping",1);sbPost("rpc/ping",{}).catch(()=>{})}}catch(e){}
 document.getElementById("q").oninput=()=>{shown=48;render()};sort.onchange=render;instock.onchange=()=>{shown=48;render()};subsel.onchange=()=>{sub=subsel.value;shown=48;render()};more.onclick=()=>{shown+=48;render()};
 index();renderCats();render();upd();
-Promise.all(["ww.json","heat.json","measure.json","idn.json","me.json"].map(u=>fetch(u).then(r=>r.json()).catch(()=>[]))).then(([a,b,c,d,e])=>{P=a.concat(b,c,d,e,P);index();renderCats();render();upd();if(location.hash=="#cart")openCart()});
+Promise.all(["ww.json","heat.json","measure.json","idn.json","me.json"].map(u=>fetch(u).then(r=>r.json()).catch(()=>[]))).then(([a,b,c,d,e])=>{P=a.concat(b,c,d,e,P);index();renderCats();render();upd();if(location.hash=="#cart")openCart();if(location.hash.startsWith("#q=")){const qi=document.getElementById("q");qi.value=decodeURIComponent(location.hash.slice(3));qi.dispatchEvent(new Event("input"))}});
 </script>
 </body>
 </html>
