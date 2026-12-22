@@ -15,6 +15,21 @@ grant insert (order_no, total, items_text, customer, items) on public.orders to 
 create or replace function public.delivery_capacity() returns int language sql immutable as $$ select 1 $$;
 create or replace function public.delivery_slots() returns text[] language sql immutable as $$ select array['10:00–12:00','12:00–14:00','14:00–16:00','16:00–18:00'] $$;
 create or replace function public.delivery_first() returns date language sql stable as $$ select (now() at time zone 'Europe/Moscow')::date + 2 $$;
+-- праздники и официальные переносы: в эти дни доставки нет. 2026 — пост. № 1466, 2027 — № 1187 от 17.09.2026.
+-- 2028 — ст. 112 ТК РФ; переносы Правительства на 2028 добавить осенью 2027. Конец списка — 31.12.2028.
+create table if not exists public.delivery_holidays(d date primary key);
+alter table public.delivery_holidays enable row level security;
+revoke all on public.delivery_holidays from anon, authenticated;
+insert into public.delivery_holidays(d) select unnest(array[
+ '2026-12-31',
+ '2027-01-01','2027-01-02','2027-01-03','2027-01-04','2027-01-05','2027-01-06','2027-01-07','2027-01-08',
+ '2027-02-22','2027-02-23','2027-03-08','2027-05-01','2027-05-03','2027-05-09','2027-05-10','2027-06-12','2027-06-14','2027-11-04','2027-11-05','2027-12-31',
+ '2028-01-01','2028-01-02','2028-01-03','2028-01-04','2028-01-05','2028-01-06','2028-01-07','2028-01-08',
+ '2028-02-23','2028-03-08','2028-05-01','2028-05-09','2028-06-12','2028-11-04','2028-11-06']::date[]) on conflict do nothing;
+-- 14 ближайших дней доставки без праздников
+create or replace function public.delivery_days() returns setof date language sql stable security definer set search_path to 'public' as $$
+  select x.day from (select public.delivery_first() + g as day from generate_series(0,60) g) x
+  where not exists (select 1 from public.delivery_holidays h where h.d = x.day) order by 1 limit 14 $$;
 create or replace function public.h(s text) returns text language sql immutable as $$ select replace(replace(replace(replace(coalesce(s,''),'&','&amp;'),'<','&lt;'),'>','&gt;'),'"','&quot;') $$;
 create or replace function public.is_courier(c jsonb) returns boolean language sql immutable as $$ select coalesce(c->>'Доставка','') not like 'Транспортная%' $$;
 
@@ -48,7 +63,7 @@ begin
     select json_agg(json_build_object('d',x.day,'free',(
       select coalesce(json_agg(s.v order by s.i),'[]'::json) from unnest(public.delivery_slots()) with ordinality s(v,i)
       where (select count(*) from public.orders b where b.delivery_date = x.day and b.delivery_slot = s.v and b.id <> o.id) < public.delivery_capacity())) order by x.day)
-    into d from (select public.delivery_first() + g as day from generate_series(0,13) g) x;
+    into d from public.delivery_days() x(day);
   end if;
   return json_build_object('no',o.order_no,'total',o.total,'paid',o.paid_at is not null,'courier',public.is_courier(o.customer),
     'address',o.customer->>'Адрес доставки','date',o.delivery_date,'slot',o.delivery_slot,
@@ -65,7 +80,7 @@ begin
   if o.paid_at is null then return json_build_object('error','not_paid'); end if;
   if not public.is_courier(o.customer) then return json_build_object('error','not_courier'); end if;
   if o.delivery_date is not null and o.delivery_date < public.delivery_first() then return json_build_object('error','locked'); end if;
-  if d is null or s is null or d < public.delivery_first() or d > public.delivery_first() + 13 or not (s = any(public.delivery_slots())) then
+  if d is null or s is null or d not in (select public.delivery_days()) or not (s = any(public.delivery_slots())) then
     return json_build_object('error','bad_slot'); end if;
   if o.delivery_date = d and o.delivery_slot = s then return json_build_object('ok',true); end if;
   if (select count(*) from public.orders b where b.delivery_date = d and b.delivery_slot = s and b.id <> o.id) >= public.delivery_capacity() then
@@ -99,12 +114,12 @@ begin
   end if;
   perform public.send_mail(o.customer->>'E-mail','Заказ '||o.order_no||' оплачен'||case when public.is_courier(o.customer) then ' — выберите время доставки' else '' end,
     '<p>Здравствуйте!</p><p>Мы получили оплату заказа <b>'||public.h(o.order_no)||'</b>.</p>'||
-    case when public.is_courier(o.customer) then '<p><a href="https://alipo.ru/time.html#t='||o.token||'" style="display:inline-block;background:#007F7A;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">Выбрать время доставки</a></p><p>Ближайший день доставки — послезавтра, промежутки по два часа с 10:00 до 18:00.</p>'
+    case when public.is_courier(o.customer) then '<p><a href="https://alipo.ru/time.html#t='||o.token||'" style="display:inline-block;background:#007F7A;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">Выбрать время доставки</a></p><p>Ближайший день доставки — послезавтра, промежутки по два часа с 10:00 до 18:00. В праздничные дни доставки нет.</p>'
     else '<p>Вы выбрали отправку транспортной компанией. Когда передадим груз перевозчику, пришлём данные отправления.</p>' end||'<p>ALIPO · alipo.ru · info@alipo.ru</p>','info@alipo.ru');
   return json_build_object('ok',true);
 end $$;
 
-revoke all on function public.delivery_capacity(), public.delivery_slots(), public.delivery_first(), public.h(text), public.is_courier(jsonb),
+revoke all on function public.delivery_capacity(), public.delivery_slots(), public.delivery_first(), public.delivery_days(), public.h(text), public.is_courier(jsonb),
   public.send_mail(text,text,text,text), public.send_tg(text), public.orders_notify(),
   public.delivery_info(uuid), public.delivery_book(uuid,date,text), public.pay_info(uuid), public.pay_confirm(uuid) from public, anon, authenticated;
 grant execute on function public.delivery_info(uuid), public.delivery_book(uuid,date,text), public.pay_info(uuid), public.pay_confirm(uuid) to anon;
