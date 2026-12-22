@@ -30,6 +30,14 @@ for p in P:
     s = slug(p['name']) if p.get('br') == 'Lussole' else slug(p['name'])[:60].strip('-') + '-' + slug(p['sku']) if p.get('br') in ('HLT', 'Energy') else slug(p['sku'] if p['sku'].startswith('WW-') else p['name'] + '-' + p['sku'][-4:])
     while s in seen: s += '-2'
     seen[s] = 1; p['slug'] = s
+# электротехника: мелкие подразделы прайса HLT собраны в крупные (tools/hlt_subs.py); старый вид — в строке «Тип»
+sys.path.insert(0, os.path.join(ROOT, 'tools')); sys.dont_write_bytecode = True
+from hlt_subs import R as HR, group as hgroup
+OLD = {}
+for p in P:
+    if p['cat'] in HR and p.get('sub'):
+        o = p['sub']; p['sub'] = hgroup(p['cat'], o); OLD.setdefault((p['cat'], p['sub']), {}).setdefault(o, 0); OLD[p['cat'], p['sub']][o] += 1
+        p['sp'] = [['Тип', re.sub(r'\s*\(розн\. упак\.\)', '', o)]] + p.get('sp', [])
 cats = {}
 for p in P:
     cats.setdefault(p['cat'], {}).setdefault(p.get('sub') or p['cat'], []).append(p)
@@ -180,7 +188,7 @@ for c, subs in cats.items():
     listing(c, cslug[c], [('Главная','/')] + gpath(c) + [(c, f'/c/{cslug[c]}/')], allp, INTRO.get(c, c), sublist, key=c)
     for s, v in subs.items():
         if sslug[(c, s)] == cslug[c]: continue
-        listing(s, sslug[(c, s)], [('Главная','/')] + gpath(c) + [(c, f'/c/{cslug[c]}/'), (s, f'/c/{sslug[(c,s)]}/')], v, f'{s} — раздел «{c}» в каталоге ALIPO.', key=f'{c}|{s}')
+        listing(s, sslug[(c, s)], [('Главная','/')] + gpath(c) + [(c, f'/c/{cslug[c]}/'), (s, f'/c/{sslug[(c,s)]}/')], v, (f'{s} HLT. Виды в подразделе: ' + '; '.join(dict.fromkeys(re.sub(r'\s*\((розн\. упак\.|\d+шт\./упак\.)\)', '', o) for o in OLD[c, s])) + '.') if (c, s) in OLD else f'{s} — раздел «{c}» в каталоге ALIPO.', key=f'{c}|{s}')
 
 
 # страницы главных разделов: плитки подразделов, без сотен карточек
@@ -200,6 +208,16 @@ for g in GR:
     write('c/' + g['u'], page(f"{g['n']} — каталог и цены | ALIPO", f"{g['d']} {plural(g['q'])} с ценами. Доставка по России."[:200], f"{BASE}/c/{g['u']}/", f"{bc}<h1>{E(g['n'])}</h1><p>{E(g['d'])}</p>{h}",
           {'@context':'https://schema.org','@graph':[{'@type':'CollectionPage','name':g['n'],'url':f"{BASE}/c/{g['u']}/"}, bld]}))
     urls.append((f"{BASE}/c/{g['u']}/", '0.9'))
+
+# переадресация со старых мелких подразделов (GitHub Pages не умеет 301)
+nr = 0
+for (c, s), olds in OLD.items():
+    to = f"{BASE}/c/{sslug[(c, s)]}/"
+    for o in olds:
+        rel = f'c/{cslug[c]}/{slug(o)}'
+        if os.path.exists(os.path.join(ROOT, rel, 'index.html')): continue
+        write(rel, f'<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>{E(s)} | ALIPO</title><link rel="canonical" href="{to}"><meta http-equiv="refresh" content="0; url={to}"></head><body><p>Подраздел переехал: <a href="{to}">{E(s)}</a></p></body></html>'); nr += 1
+print('redirects', nr)
 
 # облегчённый каталог для главной: один файл без ссылок на документы (они на /p/)
 DROP = {'sp', 'bc', 'br', 'man', 'm3d', 'det', 'src', 'art', 'url'}
