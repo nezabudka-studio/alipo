@@ -13,7 +13,7 @@ def slug(s):
 def load(f):
     p = os.path.join(ROOT, f)
     return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else []
-P = load('ww.json') + load('heat.json') + load('measure.json') + load('idn.json') + load('me.json') + load('hlt.json')
+P = load('ww.json') + load('heat.json') + load('measure.json') + load('idn.json') + load('me.json') + load('hlt.json') + load('energy.json')
 GROUP = {'Смесители':'Сантехника','Душевые системы':'Сантехника','Аксессуары для ванной':'Сантехника','Полотенцесушители':'Сантехника',
          'Унитазы, инсталляции, трапы':'Сантехника','Раковины и слив':'Сантехника','Обогрев труб':'Сантехника',
          'Измерительный инструмент':'Инструмент','Дорожное оборудование':'Дорожное оборудование','KNX и умный дом':'Электрика'}
@@ -27,7 +27,7 @@ def rub(n):
     return (f'{n:,}' if n == int(n) else f'{n:,.2f}').replace(',', ' ').replace('.', ',')
 seen = {}
 for p in P:
-    s = slug(p['name'])[:60].strip('-') + '-' + slug(p['sku']) if p.get('br') == 'HLT' else slug(p['sku'] if p['sku'].startswith('WW-') else p['name'] + '-' + p['sku'][-4:])
+    s = slug(p['name'])[:60].strip('-') + '-' + slug(p['sku']) if p.get('br') in ('HLT', 'Energy') else slug(p['sku'] if p['sku'].startswith('WW-') else p['name'] + '-' + p['sku'][-4:])
     while s in seen: s += '-2'
     seen[s] = 1; p['slug'] = s
 cats = {}
@@ -108,8 +108,8 @@ for p in P:
 {f'<p>{E(p["desc"])}</p>' if p.get('desc') else ''}<table>{spec}</table>{docs}
 <p style="font-size:14px;color:#5d6675">Заказ оформляется на сайте, менеджер подтвердит наличие и сроки. Вопросы: <a href="mailto:info@alipo.ru">info@alipo.ru</a></p></div></div>
 {sim_html(p)}<p><a href="{su}">← Все товары раздела «{E(s)}»</a></p>"""
-    offer = {'@type':'Offer','url':canon,'priceCurrency':'RUB','price':p['price'],'itemCondition':'https://schema.org/NewCondition',
-             'availability':'https://schema.org/' + ('InStock' if avail else 'PreOrder' if avail is False else 'InStock')}
+    offer = {'@type':'Offer','url':canon,'priceCurrency':'RUB','price':p['price'],'itemCondition':'https://schema.org/NewCondition'}
+    if avail is not None: offer['availability'] = 'https://schema.org/' + ('InStock' if avail else 'PreOrder')  # остаток неизвестен — не заявляем
     ld = {'@context':'https://schema.org','@graph':[{'@type':'Product','name':p['name'],'sku':p['sku'],'gtin13':p.get('bc'),'image':imgs[:4] or None,
           'brand':{'@type':'Brand','name':BRAND(p)} if BRAND(p) else None,'category':f'{c} / {s}','description':p.get('desc') or p['name'],'offers':offer}, bld]}
     ld['@graph'][0] = {k: v for k, v in ld['@graph'][0].items() if v}
@@ -149,7 +149,8 @@ INTRO = {'Щитовые аксессуары':'Шины N и PE, кросс-м�
  'Смесители':'Смесители Wonzon & Woghand для кухни, раковины, ванны, душа и биде: однорычажные, термостатические, встраиваемые и с гигиеническим душем.',
  'Душевые системы':'Душевые стойки, встраиваемые душевые системы, верхние души, лейки, шланги и комплектующие Wonzon & Woghand.',
  'Аксессуары для ванной':'Полотенцедержатели, крючки, держатели для туалетной бумаги, полки, дозаторы, мыльницы и ершики Wonzon & Woghand.',
- 'Полотенцесушители':'Электрические и водяные полотенцесушители Wonzon & Woghand: настенные, встраиваемые и напольные.',
+ 'Полотенцесушители':'Электрические и водяные полотенцесушители Wonzon & Woghand и Energy: настенные, встраиваемые и напольные, а также вентили и терморегуляторы к ним.',
+ 'Тёплый пол':'Электрические тёплые полы Energy: нагревательный кабель в стяжку, маты под плитку, кабель Universal и терморегуляторы.',
  'Унитазы, инсталляции, трапы':'Унитазы, инсталляции, кнопки смыва, душевые лотки и решётки для трапов Wonzon & Woghand.',
  'Раковины и слив':'Раковины, сифоны, выпуски и системы слива Wonzon & Woghand.',
  'Обогрев труб':'Греющий кабель для защиты водопровода и канализации от замерзания: для установки внутрь трубы и на трубу снаружи. Nunucho, Ice Free, Эталон.',
