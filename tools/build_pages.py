@@ -14,6 +14,9 @@ def load(f):
     p = os.path.join(ROOT, f)
     return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else []
 P = load('ww.json') + load('heat.json') + load('measure.json') + load('idn.json') + load('me.json') + load('hlt.json') + load('energy.json') + load('lussole.json')
+_s = set(); DUP = [p for p in P if p['sku'] in _s or _s.add(p['sku'])]  # повторы артикула в прайсах
+_i = {id(p) for p in DUP}; P = [p for p in P if id(p) not in _i]
+if DUP: print('дубли артикулов пропущены:', [p['sku'] for p in DUP])
 GROUP = {'Смесители':'Сантехника','Душевые системы':'Сантехника','Аксессуары для ванной':'Сантехника','Полотенцесушители':'Сантехника',
          'Унитазы, инсталляции, трапы':'Сантехника','Раковины и слив':'Сантехника','Обогрев труб':'Сантехника',
          'Измерительный инструмент':'Инструмент','Дорожное оборудование':'Дорожное оборудование','KNX и умный дом':'Электрика'}
@@ -29,15 +32,50 @@ seen = {}
 for p in P:
     s = slug(p['name']) if p.get('br') == 'Lussole' else slug(p['name'])[:60].strip('-') + '-' + slug(p['sku']) if p.get('br') in ('HLT', 'Energy') else slug(p['sku'] if p['sku'].startswith('WW-') else p['name'] + '-' + p['sku'][-4:])
     while s in seen: s += '-2'
-    seen[s] = 1; p['slug'] = s
+    seen[s] = 1; p['slug'] = s; p['name'] = p['name'].replace('Ice Free Ice Free', 'Ice Free')
 # электротехника: мелкие подразделы прайса HLT собраны в крупные (tools/hlt_subs.py); старый вид — в строке «Тип»
 sys.path.insert(0, os.path.join(ROOT, 'tools')); sys.dont_write_bytecode = True
 from hlt_subs import R as HR, group as hgroup
 OLD = {}
 for p in P:
     if p['cat'] in HR and p.get('sub'):
-        o = p['sub']; p['sub'] = hgroup(p['cat'], o); OLD.setdefault((p['cat'], p['sub']), {}).setdefault(o, 0); OLD[p['cat'], p['sub']][o] += 1
+        o = p['u0'] = p['sub']; p['sub'] = hgroup(p['cat'], o); OLD.setdefault((p['cat'], p['sub']), {}).setdefault(o, 0); OLD[p['cat'], p['sub']][o] += 1
         p['sp'] = [['Тип', re.sub(r'\s*\(розн\. упак\.\)', '', o)]] + p.get('sp', [])
+# описания из данных прайса (tools/descr.py); исходное описание остаётся в d0 для окна товара на главной
+from descr import describe, USE
+for p in P: p['d0'] = p.get('desc'); p['desc'] = describe(p, BRAND(p)) or None
+# короткое уникальное имя для title: длиннее 60 знаков — обрезаем по слову, артикул сохраняем
+def tname(p):
+    n = re.sub(r'\s+', ' ', p['name']).strip()
+    if n.startswith('Греющий кабель'): n = n.replace(' (снаружи)', '').replace(', с сальником', '')
+    if len(n) <= 60: return n
+    s = p['sku']; code = s if (s.startswith('WW-') or p.get('br') in ('HLT', 'Lussole')) else ''
+    if s.startswith('WW-'):
+        n = re.sub(r'\s*WONZON & WOGHAND', '', re.sub(r'\s*\(WW-[^)]*\)', '', n)); col = (p.get('color') or '').lower().replace('темный ', '').replace('черный', 'чёрный')
+        n = re.sub(r',[^,]*$', '', n) + (f', {col}' if col else '')
+    n = re.sub(r'\s*\(уп[^)]*\)| HLT$', '', n).replace(code, '').strip(' ,') if code else n
+    lim = 60 - (len(code) + 1 if code else 0)
+    if len(n) > lim: n = re.sub(r'[\s,(\-–/+"«]+$', '', re.sub(r'\s+(с|и|для|на|в|под|из|без)$', '', n[:lim + 1].rsplit(' ', 1)[0]))
+    if n.count('(') > n.count(')'): n = n[:n.rindex('(')].strip(' ,')
+    return f'{n} {code}'.strip()
+TN = {}
+for p in P: p['tn'] = tname(p); TN.setdefault(p['tn'], []).append(p)
+for n, v in TN.items():
+    if len(v) > 1:
+        for p in v: p['tn'] = f"{n[:48].rsplit(' ', 1)[0] if len(n) > 48 else n}, арт. {p['sku']}"
+# та же модель в других цветах: W&W — артикул без цветового хвоста
+MODEL = {}
+def model(p):
+    m = re.fullmatch(r'(WW-.+?)(?:-(BG|LG|GM|BL|BGM|MB|CR|BN|RG|BRG|MW|GW|BR|BS|MG|GB))?', p['sku']); return (p['cat'], p['sub'], m[1]) if m else None
+for p in P:
+    if model(p): MODEL.setdefault(model(p), []).append(p)
+def var_html(p):
+    v = [q for q in MODEL.get(model(p), []) if q is not p and q.get('color')] if model(p) else []
+    if v: return '<p><b>Эта модель в других цветах:</b> ' + ', '.join(f'<a href="/p/{q["slug"]}/">{E(q["color"].lower().replace("темный", "тёмный").replace("черный", "чёрный") + (" " + {"Брашированная": "брашированный", "Глянцевая": "глянцевый", "Матовая": "матовый"}.get(q.get("surf"), "")))}</a>' for q in v[:12]) + '</p>'
+    if p.get('br') == 'Lussole' and p.get('col'):
+        s = [q for q in P if q.get('br') == 'Lussole' and q.get('col') == p['col'] and q is not p][:10]
+        if s: return f'<p><b>Ещё из серии «{E(p["col"])}»:</b> ' + ', '.join(f'<a href="/p/{q["slug"]}/">{E(q["name"].split(" Lussole")[0].lower() + " " + q["sku"])}</a>' for q in s) + '</p>'
+    return ''
 cats = {}
 for p in P:
     cats.setdefault(p['cat'], {}).setdefault(p.get('sub') or p['cat'], []).append(p)
@@ -124,7 +162,7 @@ for p in P:
     old = f' <s>{rub(p["old"])} ₽</s>' if p.get('old') else ''
     body = f"""{bc}<div class="card"><div>{gal}</div><div><h1>{E(p['name'])}</h1><div class="pr">{price} ₽{old} <small style="font-size:15px;font-weight:400;color:#5d6675">/ {p.get('unit') or 'шт'}</small></div>{stock}
 <p><button class="btn" onclick="try{{ymGoal('cart_add')}}catch(e){{}};try{{var c=JSON.parse(localStorage.getItem('alipo_cart2')||'{{}}');c['{E(p['sku'])}']=(c['{E(p['sku'])}']||0)+1;localStorage.setItem('alipo_cart2',JSON.stringify(c))}}catch(e){{}};location.href='/#cart'">В корзину</button></p>
-{f'<p>{E(p["desc"])}</p>' if p.get('desc') else ''}<table>{spec}</table>{docs}
+{f'<p>{E(p["desc"])}</p>' if p.get('desc') else ''}{var_html(p)}<table>{spec}</table>{docs}
 <p style="font-size:14px;color:#5d6675">Заказ оформляется на сайте, менеджер подтвердит наличие и сроки. Вопросы: <a href="mailto:info@alipo.ru">info@alipo.ru</a></p></div></div>
 {sim_html(p)}<p><a href="{su}">← Все товары раздела «{E(s)}»</a></p>"""
     offer = {'@type':'Offer','url':canon,'priceCurrency':'RUB','price':p['price'],'itemCondition':'https://schema.org/NewCondition'}
@@ -132,8 +170,9 @@ for p in P:
     ld = {'@context':'https://schema.org','@graph':[{'@type':'Product','name':p['name'],'sku':p['sku'],'gtin13':p.get('bc'),'image':imgs[:4] or None,
           'brand':{'@type':'Brand','name':BRAND(p)} if BRAND(p) else None,'category':f'{c} / {s}','description':p.get('desc') or p['name'],'offers':offer}, bld]}
     ld['@graph'][0] = {k: v for k, v in ld['@graph'][0].items() if v}
-    desc = f"{p['name']} — купить в ALIPO за {price} ₽." + (' В наличии.' if avail else ' Под заказ.' if avail is False else '') + ' Доставка по России.'
-    write('p/' + p['slug'], page(ptitle(p['name'], price), desc, canon, body, ld, imgs[0] if imgs else None, 'product'))
+    desc = f"{p['tn']}{' Wonzon & Woghand' if p['sku'].startswith('WW-') and 'WOGHAND' not in p['tn'] else ''} — купить в ALIPO за {price} ₽." + (' В наличии.' if avail else ' Под заказ.' if avail is False else '') + ' ' + (re.search(r'Параметры: [^.]*(?:\.\d[^.]*)*\.|Материал — [^.]*\.|Цоколь: [^.]*\.|Встроенные светодиоды[^.]*\.|Размер: [^.;]*', p.get('desc') or '') or [''])[0].rstrip('. ') + '. Доставка по России.'
+    desc = re.sub(r'\s+', ' ', desc).replace('₽. . ', '₽. ').replace('. . ', '. ')
+    write('p/' + p['slug'], page(ptitle(p['tn'], price), desc, canon, body, ld, imgs[0] if imgs else None, 'product'))
     urls.append((canon, '0.6')); p['url'] = canon
 
 TX = json.load(open(os.path.join(ROOT, 'tools', 'cat_texts.json'), encoding='utf-8')) if os.path.exists(os.path.join(ROOT, 'tools', 'cat_texts.json')) else {}
@@ -188,7 +227,7 @@ for c, subs in cats.items():
     listing(c, cslug[c], [('Главная','/')] + gpath(c) + [(c, f'/c/{cslug[c]}/')], allp, INTRO.get(c, c), sublist, key=c)
     for s, v in subs.items():
         if sslug[(c, s)] == cslug[c]: continue
-        listing(s, sslug[(c, s)], [('Главная','/')] + gpath(c) + [(c, f'/c/{cslug[c]}/'), (s, f'/c/{sslug[(c,s)]}/')], v, (f'{s} HLT. Виды в подразделе: ' + '; '.join(dict.fromkeys(re.sub(r'\s*\((розн\. упак\.|\d+шт\./упак\.)\)', '', o) for o in OLD[c, s])) + '.') if (c, s) in OLD else f'{s} — раздел «{c}» в каталоге ALIPO.', key=f'{c}|{s}')
+        listing(s, sslug[(c, s)], [('Главная','/')] + gpath(c) + [(c, f'/c/{cslug[c]}/'), (s, f'/c/{sslug[(c,s)]}/')], v, (f'{USE.get(s, s + " HLT.")} Виды в подразделе: ' + '; '.join(dict.fromkeys(re.sub(r'\s*\((розн\. упак\.|\d+шт\./упак\.)\)', '', o) for o in OLD[c, s])) + '.') if (c, s) in OLD else USE.get(s) or f'{s} — раздел «{c}» в каталоге ALIPO.', key=f'{c}|{s}')
 
 
 # страницы главных разделов: плитки подразделов, без сотен карточек
@@ -217,13 +256,18 @@ for (c, s), olds in OLD.items():
         rel = f'c/{cslug[c]}/{slug(o)}'
         if os.path.exists(os.path.join(ROOT, rel, 'index.html')): continue
         write(rel, f'<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>{E(s)} | ALIPO</title><link rel="canonical" href="{to}"><meta http-equiv="refresh" content="0; url={to}"></head><body><p>Подраздел переехал: <a href="{to}">{E(s)}</a></p></body></html>'); nr += 1
+for p in DUP:
+    q = next(x for x in P if x['sku'] == p['sku']); to = f"{BASE}/p/{q['slug']}/"
+    write(f"p/{q['slug']}-2", f'<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>{E(q["name"])} | ALIPO</title><link rel="canonical" href="{to}"><meta http-equiv="refresh" content="0; url={to}"></head><body><a href="{to}">{E(q["name"])}</a></body></html>')
 print('redirects', nr)
 
 # облегчённый каталог для главной: один файл без ссылок на документы (они на /p/)
-DROP = {'sp', 'bc', 'br', 'man', 'm3d', 'det', 'src', 'art', 'url'}
+DROP = {'d0', 'u0', 'tn', 'sp', 'bc', 'br', 'man', 'm3d', 'det', 'src', 'art', 'url'}
 slim = []
 for p in P:
     d = {k: v for k, v in p.items() if k not in DROP and k != 'slug' and v not in (None, '')}
+    d.pop('desc', None)
+    if p.get('d0'): d['desc'] = p['d0']
     if p.get('ph'): d.pop('img', None)
     if BRAND(p): d['br'] = BRAND(p)
     d['u'] = p['slug']; slim.append(d)
