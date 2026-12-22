@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ALIPO — сантехника, электротехника, инструмент и KNX</title>
 <meta name="description" content="Интернет-магазин ALIPO: сантехника Wonzon &amp; Woghand, греющий кабель для труб, электротехника HLT, измерительный инструмент, KNX. Доставка по России.">
-<link rel="canonical" href="http://alipo.ru/">
+<link rel="canonical" href="https://alipo.ru/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="ALIPO"><meta property="og:locale" content="ru_RU">
 <meta property="og:title" content="ALIPO — сантехника, обогрев труб, инструмент и KNX"><meta property="og:description" content="Интернет-магазин ALIPO: сантехника Wonzon &amp; Woghand, греющий кабель для труб, измерительный инструмент, дорожное оборудование и KNX. Наличие, доставка по России.">
-<meta property="og:url" content="http://alipo.ru/"><meta property="og:image" content="http://alipo.ru/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"ALIPO","url":"http://alipo.ru/"},{"@type":"Organization","name":"ALIPO","legalName":"ООО «Бизнесмаркет»","url":"http://alipo.ru/","logo":"http://alipo.ru/logo.svg","email":"info@alipo.ru"}]}</script>
+<meta property="og:url" content="https://alipo.ru/"><meta property="og:image" content="https://alipo.ru/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"ALIPO","url":"https://alipo.ru/"},{"@type":"Organization","name":"ALIPO","legalName":"ООО «Бизнесмаркет»","url":"https://alipo.ru/","logo":"https://alipo.ru/logo.svg","email":"info@alipo.ru"}]}</script>
 <style>
 :root{--bg:#F4F7F7;--card:#fff;--ink:#0E2230;--muted:#4F6170;--line:#DCE4E6;--acc:#FFB800;--acc2:#007F7A;--ok:#1a7f4b}
 *{box-sizing:border-box}body{margin:0;font-family:"Manrope","Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
@@ -126,7 +126,7 @@ const SAN=[["Смесители","🚰"],["Душевые системы","🚿"
 const ICON=Object.fromEntries([...HLT.map(c=>[c,"🔌"]),...EL.map(c=>[c[0],c[2]]),...SAN]);
 const NAME=Object.fromEntries(EL.map(c=>[c[0],c[1]]));
 let P=[];
-const CATV="2612220956";let BY={},cat="all",sub="",shown=48,cart={};
+const CATV="2612221000";let BY={},cat="all",sub="",shown=48,cart={};
 try{cart=JSON.parse(localStorage.getItem("alipo_cart2")||"{}")}catch(e){}
 const rub=n=>{n=Math.round(n*100)/100;return n.toLocaleString("ru-RU",Number.isInteger(n)?{}:{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽"},esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function index(){BY={};P.forEach(p=>{p.unit=p.unit||"шт";BY[p.sku]=p});Object.keys(cart).forEach(k=>{if(!BY[k])delete cart[k]})}

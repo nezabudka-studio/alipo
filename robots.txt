@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /tools/
 
-Sitemap: http://alipo.ru/sitemap.xml
+Sitemap: https://alipo.ru/sitemap.xml
