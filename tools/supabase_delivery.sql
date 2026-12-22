@@ -1,5 +1,6 @@
 -- Выбор времени доставки после оплаты (22.12.2026). Правила: ближайший день — послезавтра (МСК),
--- промежутки 10-12, 12-14, 14-16, 16-18; один промежуток = один заказ (см. delivery_capacity).
+-- Москва: 10-12, 12-14, 14-16, 16-18; Московская область: 10-14, 14-18. Пересекающиеся промежутки занимают
+-- друг друга: одновременно не больше delivery_capacity() заказов.
 alter table public.orders add column if not exists token uuid not null default gen_random_uuid();
 alter table public.orders add column if not exists admin_token uuid not null default gen_random_uuid();
 alter table public.orders add column if not exists paid_at timestamptz;
@@ -14,6 +15,12 @@ grant insert (order_no, total, items_text, customer, items) on public.orders to 
 
 create or replace function public.delivery_capacity() returns int language sql immutable as $$ select 1 $$;
 create or replace function public.delivery_slots() returns text[] language sql immutable as $$ select array['10:00–12:00','12:00–14:00','14:00–16:00','16:00–18:00'] $$;
+create or replace function public.slots_for(c jsonb) returns text[] language sql immutable set search_path to 'public' as $$
+  select case when c->>'Доставка' like '%Московской области%' then array['10:00–14:00','14:00–18:00'] else public.delivery_slots() end $$;
+-- сколько других заказов пересекается по времени с промежутком s в день day
+create or replace function public.slot_load(day date, s text, me bigint) returns bigint language sql stable security definer set search_path to 'public' as $$
+  select count(*) from public.orders b where b.delivery_date = day and b.id <> me
+    and split_part(b.delivery_slot,'–',1)::time < split_part(s,'–',2)::time and split_part(s,'–',1)::time < split_part(b.delivery_slot,'–',2)::time $$;
 create or replace function public.delivery_first() returns date language sql stable as $$ select (now() at time zone 'Europe/Moscow')::date + 2 $$;
 -- праздники и официальные переносы: в эти дни доставки нет. 2026 — пост. № 1466, 2027 — № 1187 от 17.09.2026.
 -- 2028 — ст. 112 ТК РФ; переносы Правительства на 2028 добавить осенью 2027. Конец списка — 31.12.2028.
@@ -61,13 +68,13 @@ begin
   if not found then return json_build_object('error','not_found'); end if;
   if o.paid_at is not null and public.is_courier(o.customer) then
     select json_agg(json_build_object('d',x.day,'free',(
-      select coalesce(json_agg(s.v order by s.i),'[]'::json) from unnest(public.delivery_slots()) with ordinality s(v,i)
-      where (select count(*) from public.orders b where b.delivery_date = x.day and b.delivery_slot = s.v and b.id <> o.id) < public.delivery_capacity())) order by x.day)
+      select coalesce(json_agg(s.v order by s.i),'[]'::json) from unnest(public.slots_for(o.customer)) with ordinality s(v,i)
+      where public.slot_load(x.day, s.v, o.id) < public.delivery_capacity())) order by x.day)
     into d from public.delivery_days() x(day);
   end if;
   return json_build_object('no',o.order_no,'total',o.total,'paid',o.paid_at is not null,'courier',public.is_courier(o.customer),
     'address',o.customer->>'Адрес доставки','date',o.delivery_date,'slot',o.delivery_slot,
-    'locked',o.delivery_date is not null and o.delivery_date < public.delivery_first(),'slots',public.delivery_slots(),'days',d);
+    'locked',o.delivery_date is not null and o.delivery_date < public.delivery_first(),'slots',public.slots_for(o.customer),'days',d);
 end $$;
 
 create or replace function public.delivery_book(t uuid, d date, s text) returns json
@@ -80,10 +87,10 @@ begin
   if o.paid_at is null then return json_build_object('error','not_paid'); end if;
   if not public.is_courier(o.customer) then return json_build_object('error','not_courier'); end if;
   if o.delivery_date is not null and o.delivery_date < public.delivery_first() then return json_build_object('error','locked'); end if;
-  if d is null or s is null or d not in (select public.delivery_days()) or not (s = any(public.delivery_slots())) then
+  if d is null or s is null or d not in (select public.delivery_days()) or not (s = any(public.slots_for(o.customer))) then
     return json_build_object('error','bad_slot'); end if;
   if o.delivery_date = d and o.delivery_slot = s then return json_build_object('ok',true); end if;
-  if (select count(*) from public.orders b where b.delivery_date = d and b.delivery_slot = s and b.id <> o.id) >= public.delivery_capacity() then
+  if public.slot_load(d, s, o.id) >= public.delivery_capacity() then
     return json_build_object('error','busy'); end if;
   update public.orders set delivery_date = d, delivery_slot = s where id = o.id;
   w := to_char(d,'DD.MM.YYYY')||', '||s;
@@ -114,12 +121,12 @@ begin
   end if;
   perform public.send_mail(o.customer->>'E-mail','Заказ '||o.order_no||' оплачен'||case when public.is_courier(o.customer) then ' — выберите время доставки' else '' end,
     '<p>Здравствуйте!</p><p>Мы получили оплату заказа <b>'||public.h(o.order_no)||'</b>.</p>'||
-    case when public.is_courier(o.customer) then '<p><a href="https://alipo.ru/time.html#t='||o.token||'" style="display:inline-block;background:#007F7A;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">Выбрать время доставки</a></p><p>Ближайший день доставки — послезавтра, промежутки по два часа с 10:00 до 18:00. В праздничные дни доставки нет.</p>'
+    case when public.is_courier(o.customer) then '<p><a href="https://alipo.ru/time.html#t='||o.token||'" style="display:inline-block;background:#007F7A;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">Выбрать время доставки</a></p><p>Ближайший день доставки — послезавтра, промежутки: '||array_to_string(public.slots_for(o.customer),', ')||'. В праздничные дни доставки нет.</p>'
     else '<p>Вы выбрали отправку транспортной компанией. Когда передадим груз перевозчику, пришлём данные отправления.</p>' end||'<p>ALIPO · alipo.ru · info@alipo.ru</p>','info@alipo.ru');
   return json_build_object('ok',true);
 end $$;
 
-revoke all on function public.delivery_capacity(), public.delivery_slots(), public.delivery_first(), public.delivery_days(), public.h(text), public.is_courier(jsonb),
+revoke all on function public.delivery_capacity(), public.delivery_slots(), public.slots_for(jsonb), public.slot_load(date,text,bigint), public.delivery_first(), public.delivery_days(), public.h(text), public.is_courier(jsonb),
   public.send_mail(text,text,text,text), public.send_tg(text), public.orders_notify(),
   public.delivery_info(uuid), public.delivery_book(uuid,date,text), public.pay_info(uuid), public.pay_confirm(uuid) from public, anon, authenticated;
 grant execute on function public.delivery_info(uuid), public.delivery_book(uuid,date,text), public.pay_info(uuid), public.pay_confirm(uuid) to anon;
