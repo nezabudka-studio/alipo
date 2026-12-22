@@ -104,8 +104,8 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr
     <label>Имя / название организации *</label><input name="name" required>
     <label>Телефон *</label><input name="phone" type="tel" required>
     <label>E-mail *</label><input name="email" type="email" required>
-    <label>Доставка</label><select name="delivery"><option value="Курьером по Москве">Курьером по Москве — время выберете после оплаты</option><option value="Курьером по Московской области">Курьером по Московской области — время выберете после оплаты</option><option value="Транспортная компания (СДЭК, ПЭК, Деловые Линии)">В другой регион — транспортной компанией (СДЭК, ПЭК, Деловые Линии)</option></select>
-    <label>Адрес доставки *</label><input name="address" required autocomplete="street-address">
+    <label>Доставка</label><select name="delivery"><option value="Курьером по Москве">Курьером по Москве — время выберете после оплаты</option><option value="Курьером по Московской области">Курьером по Московской области — время выберете после оплаты</option><option value="Транспортная компания СДЭК">В другой регион — СДЭК</option><option value="Транспортная компания Ozon">В другой регион — Ozon</option></select>
+    <label>Адрес доставки или пункта выдачи *</label><input name="address" required autocomplete="street-address">
     <label>Оплата</label><select name="pay"><option>Банковской картой онлайн (ЮKassa)</option><option>СБП</option><option>Счёт для юрлица</option></select>
     <label>Комментарий</label><textarea name="comment" rows="2"></textarea>
     <label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input type="checkbox" required style="width:auto;margin-top:3px"> Согласен с <a href="offer.html" target="_blank">офертой</a> и <a href="privacy.html" target="_blank">политикой обработки персональных данных</a></label>
