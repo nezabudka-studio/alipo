@@ -34,6 +34,16 @@ cats = {}
 for p in P:
     cats.setdefault(p['cat'], {}).setdefault(p.get('sub') or p['cat'], []).append(p)
 
+# главные разделы (tools/groups.json): раздел из одного подраздела ведёт сразу на его страницу
+GR = json.load(open(os.path.join(ROOT, 'tools', 'groups.json'), encoding='utf-8'))
+G_OF = {c: g for g in GR for c in g['c']}
+assert not (set(cats) - set(G_OF)), set(cats) - set(G_OF)
+for g in GR: g['u'] = slug(g['n']) if len(g['c']) > 1 else slug(g['c'][0]); g['q'] = sum(len(v) for c in g['c'] for v in cats.get(c, {}).values())
+assert not {g['u'] for g in GR if len(g['c']) > 1} & {slug(c) for c in cats}
+GNAV = '<nav class="gn"><div class="w">' + ''.join(f'<a href="/c/{g["u"]}/">{E(g["n"])}</a>' for g in GR) + '</div></nav>'
+def gpath(c):  # крошка главного раздела
+    g = G_OF[c]; return [(g['n'], f"/c/{g['u']}/")] if len(g['c']) > 1 else []
+
 CSS = """body{margin:0;font:16px/1.5 'Manrope','Segoe UI',Roboto,Arial,sans-serif;background:#F4F7F7;color:#0E2230}a{color:#007F7A}
 header{background:#007F7A;color:#fff}header .w{display:flex;align-items:center;gap:16px;height:60px}header a{color:#fff;text-decoration:none}.logo{display:flex;align-items:center}
 .w{max-width:1100px;margin:0 auto;padding:0 16px}.bc{font-size:14px;color:#5d6675;margin:16px 0}.bc a{color:#5d6675}
@@ -43,6 +53,7 @@ header{background:#007F7A;color:#fff}header .w{display:flex;align-items:center;g
 table{border-collapse:collapse;width:100%;font-size:14px}td{border-bottom:1px solid #e3e6eb;padding:6px 4px}td:first-child{color:#5d6675;width:40%}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}.it{background:#fff;border:1px solid #e3e6eb;border-radius:10px;padding:12px;text-decoration:none;color:inherit;display:flex;flex-direction:column}
 .it img{height:130px;object-fit:contain;margin-bottom:8px}.it b{margin-top:auto}h1{font-size:26px;line-height:1.2}footer{margin-top:40px;background:#0E2230;color:#aeb6c2;padding:24px 0;font-size:14px}footer a{color:#cfd6e0}
+.gn{background:#fff;border-bottom:1px solid #DCE4E6}.gn .w{display:flex;gap:20px;overflow-x:auto}.gn a{padding:11px 0;color:#0E2230;text-decoration:none;font-weight:600;font-size:14px;white-space:nowrap}.gn a:hover{color:#007F7A}
 @media(max-width:700px){.card{grid-template-columns:1fr}}"""
 
 METRIKA = open(os.path.join(ROOT, 'tools', 'metrika.html'), encoding='utf-8').read() if os.path.exists(os.path.join(ROOT, 'tools', 'metrika.html')) else ''
@@ -62,7 +73,7 @@ def page(title, desc, canon, body, ld, ogimg=None, ogtype="website"):
 <title>{E(title)}</title><meta name="description" content="{E(desc)}"><link rel="canonical" href="{canon}">
 <meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{canon}"><meta property="og:site_name" content="ALIPO">{og}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>{CSS}</style>{METRIKA}<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script></head><body>
-<header><div class="w"><a class="logo" href="/" aria-label="ALIPO"><img src="/logo-white.svg" alt="ALIPO" height="34"></a><a href="/">Каталог</a><a href="mailto:info@alipo.ru" style="margin-left:auto">info@alipo.ru</a></div></header>
+<header><div class="w"><a class="logo" href="/" aria-label="ALIPO"><img src="/logo-white.svg" alt="ALIPO" height="34"></a><a href="/">Каталог</a><a href="mailto:info@alipo.ru" style="margin-left:auto">info@alipo.ru</a></div></header>{GNAV}
 <div class="w">{body}</div><footer><div class="w">ALIPO — сантехника, светильники, электротехника, обогрев труб, инструмент, дорожное оборудование. <a href="/">Каталог</a> · <a href="/dostavka.html">Доставка и оплата</a> · <a href="/about.html">О компании</a> · <a href="/offer.html">Оферта</a> · <a href="/privacy.html">Конфиденциальность</a> · <a href="mailto:info@alipo.ru">info@alipo.ru</a></div></footer></body></html>"""
 
 def crumbs(items):
@@ -91,7 +102,7 @@ for p in P:
     c, s = p['cat'], p.get('sub') or p['cat']
     cu, su, pu = f"/c/{cslug[c]}/", f"/c/{sslug[(c,s)]}/", f"/p/{p['slug']}/"
     canon = BASE + pu
-    path = [('Главная','/'), (c, cu)] + ([(s, su)] if su != cu else []) + [(p['name'], pu)]
+    path = [('Главная','/')] + gpath(c) + [(c, cu)] + ([(s, su)] if su != cu else []) + [(p['name'], pu)]
     bc, bld = crumbs(path)
     avail = None if p.get('q') is None else p['q'] > 0
     imgs = [f"{BASE}/img/{p['sku']}/{i}.jpg" for i in range(1, p['ph']+1)] if p.get('ph') else ([p['img']] if p.get('img') else [])
@@ -166,11 +177,29 @@ INTRO = {'Люстры':'Люстры Lussole: подвесные, потоло�
 for c, subs in cats.items():
     allp = [p for v in subs.values() for p in v]
     sublist = [(s, sslug[(c, s)], len(v)) for s, v in sorted(subs.items()) if sslug[(c, s)] != cslug[c]]
-    listing(c, cslug[c], [('Главная','/'), (c, f'/c/{cslug[c]}/')], allp, INTRO.get(c, c), sublist, key=c)
+    listing(c, cslug[c], [('Главная','/')] + gpath(c) + [(c, f'/c/{cslug[c]}/')], allp, INTRO.get(c, c), sublist, key=c)
     for s, v in subs.items():
         if sslug[(c, s)] == cslug[c]: continue
-        listing(s, sslug[(c, s)], [('Главная','/'), (c, f'/c/{cslug[c]}/'), (s, f'/c/{sslug[(c,s)]}/')], v, f'{s} — раздел «{c}» в каталоге ALIPO.', key=f'{c}|{s}')
+        listing(s, sslug[(c, s)], [('Главная','/')] + gpath(c) + [(c, f'/c/{cslug[c]}/'), (s, f'/c/{sslug[(c,s)]}/')], v, f'{s} — раздел «{c}» в каталоге ALIPO.', key=f'{c}|{s}')
 
+
+# страницы главных разделов: плитки подразделов, без сотен карточек
+def tile_img(c, sku=None):
+    A = [p for v in cats[c].values() for p in v if p.get('ph')]
+    b = next((p for p in A if p['sku'] == sku), None) or next((p for p in A if p.get('q') is None or p['q'] > 0), None) or (A[0] if A else None)
+    return img(b) if b else None
+for g in GR:
+    if len(g['c']) < 2: continue
+    bc, bld = crumbs([('Главная','/'), (g['n'], f"/c/{g['u']}/")]); h = ''
+    for c in g['c']:
+        im = tile_img(c); n = sum(map(len, cats[c].values()))
+        top = [s for s in sorted(cats[c], key=lambda s: -len(cats[c][s])) if sslug[(c, s)] != cslug[c]][:8]
+        h += (f'<section class="it" style="margin-bottom:14px;flex-direction:row;gap:16px;align-items:center;flex-wrap:wrap">' + (f'<img src="{E(im)}" alt="{E(c)}" loading="lazy" style="width:130px;margin:0">' if im else '') +
+              f'<div style="flex:1;min-width:220px"><h2 style="margin:0 0 6px;font-size:19px"><a href="/c/{cslug[c]}/">{E(c)}</a> <small style="font-weight:400;color:#4F6170">{n}</small></h2><p style="margin:0 0 6px;font-size:14px">{E(INTRO.get(c, ""))}</p>' +
+              '<p style="margin:0;font-size:14px">' + ' · '.join(f'<a href="/c/{sslug[(c, s)]}/">{E(s)}</a>' for s in top) + '</p></div></section>')
+    write('c/' + g['u'], page(f"{g['n']} — каталог и цены | ALIPO", f"{g['d']} {plural(g['q'])} с ценами. Доставка по России."[:200], f"{BASE}/c/{g['u']}/", f"{bc}<h1>{E(g['n'])}</h1><p>{E(g['d'])}</p>{h}",
+          {'@context':'https://schema.org','@graph':[{'@type':'CollectionPage','name':g['n'],'url':f"{BASE}/c/{g['u']}/"}, bld]}))
+    urls.append((f"{BASE}/c/{g['u']}/", '0.9'))
 
 # облегчённый каталог для главной: один файл без ссылок на документы (они на /p/)
 DROP = {'sp', 'bc', 'br', 'man', 'm3d', 'det', 'src', 'art', 'url'}
@@ -178,11 +207,12 @@ slim = []
 for p in P:
     d = {k: v for k, v in p.items() if k not in DROP and k != 'slug' and v not in (None, '')}
     if p.get('ph'): d.pop('img', None)
+    if BRAND(p): d['br'] = BRAND(p)
     d['u'] = p['slug']; slim.append(d)
 ip = os.path.join(ROOT, 'index.html'); ih = open(ip, encoding='utf-8').read()
 ih = re.sub(r'const CATV="[^"]*"', 'const CATV="' + datetime.datetime.now().strftime('%y%m%d%H%M') + '"', ih)
 ih = re.sub(r'https?://alipo\.ru(?=/)', BASE, ih)  # canonical, og и JSON-LD главной — на текущий BASE
-open(ip, 'w', encoding='utf-8').write(ih)
+ih = re.sub(r'const GROUPS=.*', lambda m: 'const GROUPS=' + json.dumps([{k: v for k, v in g.items() if k not in ('d', 'q', 'u')} for g in GR], ensure_ascii=False, separators=(',', ':')) + ';', ih)
 open(os.path.join(ROOT, 'cat.json'), 'w', encoding='utf-8').write(json.dumps(slim, ensure_ascii=False, separators=(',', ':')))
 for f in ('dostavka.html', 'offer.html', 'privacy.html', 'about.html'): urls.append((BASE + '/' + f, '0.3'))
 open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
@@ -191,7 +221,11 @@ open(os.path.join(ROOT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nDis
 
 # каталог-ссылки для главной (видимы поисковикам без JS)
 nav = '<nav id="seo-cats"><h2>Каталог</h2>' + ''.join(f'<p><a href="/c/{cslug[c]}/"><b>{E(c)}</b></a>: ' + ', '.join(f'<a href="/c/{sslug[(c,s)]}/">{E(s)}</a>' for s in (sorted(subs) if any(p.get('br') != 'HLT' for p in next(iter(subs.values()))) else sorted(sorted(subs, key=lambda x: -len(subs[x]))[:15])) if sslug[(c,s)] != cslug[c]) + '</p>' for c, subs in cats.items()) + '</nav>'
-open(os.path.join(ROOT, 'tools', 'seo_nav.html'), 'w', encoding='utf-8').write(nav)
+nav = re.sub(r'^.*?</h2>', '', nav, flags=re.S); lines = {c: l for c, l in zip(cats, re.findall(r'<p>.*?</p>', nav, re.S))}
+nav = '<nav id="seo-cats"><h2>Каталог</h2>' + ''.join(f'<h3><a href="/c/{g["u"]}/">{E(g["n"])}</a></h3>' + ''.join(lines[c] for c in g['c'] if c in lines) for g in GR) + '</nav>'
+ih = re.sub(r'<nav id="seo-cats">.*?</nav>', lambda m: nav, ih, flags=re.S); open(ip, 'w', encoding='utf-8').write(ih)
+p4 = os.path.join(ROOT, '404.html'); h4 = open(p4, encoding='utf-8').read()
+open(p4, 'w', encoding='utf-8').write(re.sub(r'<nav id="seo-cats">.*?</nav>', lambda m: nav.replace('<h2>Каталог</h2>', '<h2>Разделы каталога</h2>'), h4, flags=re.S))
 
 # фиды
 cid = {c: i+1 for i, c in enumerate(cats)}
