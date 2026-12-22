@@ -43,6 +43,7 @@ import collections;print('in stock',sum(1 for p in P if p.get('q',0)>0));print(l
 import os,urllib.parse
 T=os.path.dirname(os.path.abspath(__file__))
 B='https://designdocs.wonzonwoghand.ru/api/download?path='
+ow=os.path.join(T,'ww_own.json'); OWN=json.load(open(ow)) if os.path.exists(ow) else {}  # фото, перенесённые tools/ww_fix.py
 ix=os.path.join(T,'ww_index.json'); md=os.path.join(T,'ww_media.json')
 if os.path.exists(ix):
   I=json.load(open(ix,encoding='utf-8'))
@@ -60,5 +61,7 @@ if os.path.exists(md):
   M=json.load(open(md))
   for d in P:
     if d['sku'] in M: d['ph']=len(M[d['sku']])
+    elif d['sku'] in OWN: d['ph']=OWN[d['sku']]
+    else: d.pop('img',None)  # внешние ссылки на фото не используем: поставщик удаляет файлы
   print('with gallery',sum(1 for d in P if 'ph' in d))
 json.dump(P,open(out,'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
