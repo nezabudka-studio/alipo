@@ -77,6 +77,18 @@ def var_html(p):
         s = [q for q in P if q.get('br') == 'Lussole' and q.get('col') == p['col'] and q is not p][:10]
         if s: return f'<p><b>Ещё из серии «{E(p["col"])}»:</b> ' + ', '.join(f'<a href="/p/{q["slug"]}/">{E(q["name"].split(" Lussole")[0].lower() + " " + q["sku"])}</a>' for q in s) + '</p>'
     return ''
+# подборки под частые запросы (tools/podborki.py), минимум 6 товаров
+from podborki import L as PL, T as PT
+PB = []
+for ps, pt, pf in PL:
+    v = [p for p in P if pf(p)]
+    if len(v) < 6: print('подборка пропущена:', pt, len(v)); continue
+    PB.append((ps, pt, v))
+    for p in v: p.setdefault('pb', []).append((ps, pt, len(v)))
+def pb_links(names): return ' · '.join(f'<a href="/podborki/{s}/">{E(t)}</a>' for s, t in names)
+def pb_html(p):
+    b = sorted(p.get('pb', []), key=lambda t: t[2])[:4]
+    return f'<p><b>Подборки:</b> {pb_links([t[:2] for t in b])}</p>' if b else ''
 cats = {}
 for p in P:
     cats.setdefault(p['cat'], {}).setdefault(p.get('sub') or p['cat'], []).append(p)
@@ -127,7 +139,7 @@ def crumbs(items):
     ld = {'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':i+1,'name':n,'item':BASE+u} for i,(n,u) in enumerate(items)]}
     return '<nav class="bc">' + ' › '.join(f'<a href="{u}">{E(n)}</a>' for n,u in items[:-1]) + f' › {E(items[-1][0])}</nav>', ld
 
-for d in ('p','c'):
+for d in ('p','c','podborki'):
     shutil.rmtree(os.path.join(ROOT, d), ignore_errors=True)
 def write(rel, text):
     path = os.path.join(ROOT, rel, 'index.html'); os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -163,7 +175,7 @@ for p in P:
     old = f' <s>{rub(p["old"])} ₽</s>' if p.get('old') else ''
     body = f"""{bc}<div class="card"><div>{gal}</div><div><h1>{E(p['name'])}</h1><div class="pr">{price} ₽{old} <small style="font-size:15px;font-weight:400;color:#5d6675">/ {p.get('unit') or 'шт'}</small></div>{stock}
 <p><button class="btn" onclick="try{{ymGoal('cart_add')}}catch(e){{}};try{{var c=JSON.parse(localStorage.getItem('alipo_cart2')||'{{}}');c['{E(p['sku'])}']=(c['{E(p['sku'])}']||0)+1;localStorage.setItem('alipo_cart2',JSON.stringify(c))}}catch(e){{}};location.href='/#cart'">В корзину</button></p>
-{f'<p>{E(p["desc"])}</p>' if p.get('desc') else ''}{var_html(p)}<table>{spec}</table>{docs}
+{f'<p>{E(p["desc"])}</p>' if p.get('desc') else ''}{var_html(p)}{pb_html(p)}<table>{spec}</table>{docs}
 <p style="font-size:14px;color:#5d6675">Заказ оформляется на сайте, менеджер подтвердит наличие и сроки. Вопросы: <a href="mailto:info@alipo.ru">info@alipo.ru</a></p></div></div>
 {sim_html(p)}<p><a href="{su}">← Все товары раздела «{E(s)}»</a></p>"""
     offer = {'@type':'Offer','url':canon,'priceCurrency':'RUB','price':p['price'],'itemCondition':'https://schema.org/NewCondition'}
@@ -177,24 +189,24 @@ for p in P:
     urls.append((canon, '0.6')); p['url'] = canon
 
 TX = json.load(open(os.path.join(ROOT, 'tools', 'cat_texts.json'), encoding='utf-8')) if os.path.exists(os.path.join(ROOT, 'tools', 'cat_texts.json')) else {}
-def listing(title, rel, path, items, intro, subs=None, key=None):
+def listing(title, rel, path, items, intro, subs=None, key=None, root='c', more=''):
     bc, bld = crumbs(path)
     sl = ''.join(f'<a class="btn" style="margin:4px;padding:6px 12px;font-weight:400;background:#fff;border:1px solid #e3e6eb" href="/c/{u}/">{E(n)} ({k})</a>' for n, u, k in (subs or []))
     cards = ''.join(f'<a class="it" href="/p/{p["slug"]}/">' + (f'<img src="{E(img(p))}" alt="{E(p["name"])}" loading="lazy">' if img(p) else '') +
                     f'<span>{E(p["name"])}</span><b>{rub(p["price"])} ₽</b></a>' for p in items)
     tx = TX.get(key) if key else None
     extra = ''
-    graph = [{'@type':'CollectionPage','name':title,'url':BASE+f'/c/{rel}/'}, bld]
+    graph = [{'@type':'CollectionPage','name':title,'url':BASE+f'/{root}/{rel}/'}, bld]
     if tx:
         extra = f'<section class="seo" style="background:#fff;border:1px solid #e3e6eb;border-radius:10px;padding:8px 20px;margin-top:24px">{tx["html"]}'
         if tx.get('faq'):
             extra += '<h2>Частые вопросы</h2>' + ''.join(f'<h3 style="font-size:16px;margin-bottom:4px">{E(q)}</h3><p style="margin-top:0">{E(a)}</p>' for q, a in tx['faq'])
             graph.append({'@type':'FAQPage','mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q, a in tx['faq']]})
         extra += '</section>'
-    body = f'{bc}<h1>{E(title)}</h1><p>{E(intro)}</p><div>{sl}</div><p>{plural(len(items))}</p><div class="grid">{cards}</div>{extra}'
+    body = f'{bc}<h1>{E(title)}</h1><p>{E(intro)}</p><div>{sl}</div><p>{plural(len(items))}</p><div class="grid">{cards}</div>{more}{extra}'
     ld = {'@context':'https://schema.org','@graph':graph}
-    write('c/' + rel, page(f'{title} — купить, цены | ALIPO', f'{title}: {plural(len(items))} с ценами и наличием. Интернет-магазин ALIPO, доставка по России.', BASE+f'/c/{rel}/', body, ld))
-    urls.append((BASE + f'/c/{rel}/', '0.8'))
+    write(root + '/' + rel, page(f'{title} — купить, цены | ALIPO', f'{title}: {plural(len(items))} с ценами и наличием. Интернет-магазин ALIPO, доставка по России.', BASE+f'/{root}/{rel}/', body, ld))
+    urls.append((BASE + f'/{root}/{rel}/', '0.8'))
 
 INTRO = {'Люстры':'Люстры Lussole: подвесные, потолочные и мультиплекс, со сменными лампами и со встроенными светодиодами.',
  'Подвесные светильники':'Подвесные светильники Lussole для кухни, столовой и барной стойки: одиночные и линейные.',
@@ -222,10 +234,13 @@ INTRO = {'Люстры':'Люстры Lussole: подвесные, потоло�
  'Измерительный инструмент':'Штангенциркули, микрометры, индикаторы, нутромеры, кронциркули, угольники и другой измерительный инструмент по ГОСТ.',
  'KNX и умный дом':'Оборудование KNX Module Electronic для умного дома: релейные актуаторы, диммеры, актуаторы штор и отопления, модули входов/выходов, системные устройства, датчики, алюминиевые выключатели, термостаты, розетки и рамки.',
  'Дорожное оборудование':'Лежачие полицейские, кабель-каналы, колесоотбойники, делиниаторы, конусы, столбики, зеркала, защита углов и стеллажей, светофоры и другое оборудование для дорог и парковок.'}
+def pb_block(cs):
+    n = [(s, t) for s, t, v in PB if sum(p['cat'] in cs for p in v) * 2 > len(v)]
+    return f'<h2 style="font-size:20px;margin-top:28px">Популярные подборки</h2><p>{pb_links(n)}</p>' if n else ''
 for c, subs in cats.items():
     allp = [p for v in subs.values() for p in v]
     sublist = [(s, sslug[(c, s)], len(v)) for s, v in sorted(subs.items()) if sslug[(c, s)] != cslug[c]]
-    listing(c, cslug[c], [('Главная','/')] + gpath(c) + [(c, f'/c/{cslug[c]}/')], allp, INTRO.get(c, c), sublist, key=c)
+    listing(c, cslug[c], [('Главная','/')] + gpath(c) + [(c, f'/c/{cslug[c]}/')], allp, INTRO.get(c, c), sublist, key=c, more=pb_block([c]))
     for s, v in subs.items():
         if sslug[(c, s)] == cslug[c]: continue
         listing(s, sslug[(c, s)], [('Главная','/')] + gpath(c) + [(c, f'/c/{cslug[c]}/'), (s, f'/c/{sslug[(c,s)]}/')], v, (f'{USE.get(s, s + " HLT.")} Виды в подразделе: ' + '; '.join(dict.fromkeys(re.sub(r'\s*\((розн\. упак\.|\d+шт\./упак\.)\)', '', o) for o in OLD[c, s])) + '.') if (c, s) in OLD else USE.get(s) or f'{s} — раздел «{c}» в каталоге ALIPO.', key=f'{c}|{s}')
@@ -245,9 +260,25 @@ for g in GR:
         h += (f'<section class="it" style="margin-bottom:14px;flex-direction:row;gap:16px;align-items:center;flex-wrap:wrap">' + (f'<img src="{E(im)}" alt="{E(c)}" loading="lazy" style="width:130px;margin:0">' if im else '') +
               f'<div style="flex:1;min-width:220px"><h2 style="margin:0 0 6px;font-size:19px"><a href="/c/{cslug[c]}/">{E(c)}</a> <small style="font-weight:400;color:#4F6170">{n}</small></h2><p style="margin:0 0 6px;font-size:14px">{E(INTRO.get(c, ""))}</p>' +
               '<p style="margin:0;font-size:14px">' + ' · '.join(f'<a href="/c/{sslug[(c, s)]}/">{E(s)}</a>' for s in top) + '</p></div></section>')
-    write('c/' + g['u'], page(f"{g['n']} — каталог и цены | ALIPO", f"{g['d']} {plural(g['q'])} с ценами. Доставка по России."[:200], f"{BASE}/c/{g['u']}/", f"{bc}<h1>{E(g['n'])}</h1><p>{E(g['d'])}</p>{h}",
+    write('c/' + g['u'], page(f"{g['n']} — каталог и цены | ALIPO", f"{g['d']} {plural(g['q'])} с ценами. Доставка по России."[:200], f"{BASE}/c/{g['u']}/", f"{bc}<h1>{E(g['n'])}</h1><p>{E(g['d'])}</p>{h}{pb_block(g['c'])}",
           {'@context':'https://schema.org','@graph':[{'@type':'CollectionPage','name':g['n'],'url':f"{BASE}/c/{g['u']}/"}, bld]}))
     urls.append((f"{BASE}/c/{g['u']}/", '0.9'))
+
+# страницы подборок и общий список
+import collections
+for ps, pt, v in PB:
+    top = collections.Counter(p['cat'] for p in v).most_common(1)[0][0]
+    lo, hi = min(p['price'] for p in v), max(p['price'] for p in v)
+    bs = sorted({BRAND(p) for p in v if BRAND(p)}); kinds = collections.Counter(p['sub'] for p in v).most_common(5)
+    near = [(s, t) for s, t, w in PB if s != ps and collections.Counter(p['cat'] for p in w).most_common(1)[0][0] == top][:14]
+    more = f'<section class="seo" style="background:#fff;border:1px solid #e3e6eb;border-radius:10px;padding:8px 20px;margin-top:24px"><p>В подборке {plural(len(v))}, цены от {rub(lo)} до {rub(hi)} ₽. ' + (f'Бренд: {E(", ".join(bs))}. ' if len(bs) == 1 else f'Бренды: {E(", ".join(bs))}. ' if bs else '') + (('Что внутри: ' + ', '.join(f'<a href="/c/{sslug[(top, k)]}/">{E(k[0].lower() + k[1:] if k[1:2].islower() else k)}</a> ({n})' for k, n in kinds if (top, k) in sslug) + '.') if len(kinds) > 1 else '') + '</p></section>' + (f'<h2 style="font-size:20px;margin-top:28px">Другие подборки</h2><p>{pb_links(near)}</p>' if near else '')
+    listing(pt, ps, [('Главная','/')] + gpath(top) + [(top, f'/c/{cslug[top]}/'), (pt, f'/podborki/{ps}/')], sorted(v, key=lambda p: not (p.get('q') is None or p['q'] > 0)), PT[ps], root='podborki', more=more)
+bc, bld = crumbs([('Главная','/'), ('Подборки','/podborki/')])
+def pb_group(g):
+    b = pb_block(g['c'])
+    return b.replace('Популярные подборки', E(g['n']))
+write('podborki', page('Подборки товаров по цвету, стилю и назначению | ALIPO', 'Готовые подборки: чёрные и золотые смесители, люстры в стиле лофт, полотенцесушители по цвету, силовые разъёмы и другое.', BASE + '/podborki/', f'{bc}<h1>Подборки</h1>' + ''.join(pb_group(g) for g in GR), {'@context':'https://schema.org','@graph':[{'@type':'CollectionPage','name':'Подборки','url':BASE + '/podborki/'}, bld]}))
+urls.append((BASE + '/podborki/', '0.6')); print('podborki', len(PB))
 
 # переадресация со старых мелких подразделов (GitHub Pages не умеет 301)
 nr = 0
@@ -263,7 +294,7 @@ for p in DUP:
 print('redirects', nr)
 
 # облегчённый каталог для главной: один файл без ссылок на документы (они на /p/)
-DROP = {'d0', 'u0', 'tn', 'sp', 'bc', 'br', 'man', 'm3d', 'det', 'src', 'art', 'url'}
+DROP = {'pb', 'd0', 'u0', 'tn', 'sp', 'bc', 'br', 'man', 'm3d', 'det', 'src', 'art', 'url'}
 slim = []
 for p in P:
     d = {k: v for k, v in p.items() if k not in DROP and k != 'slug' and v not in (None, '')}
@@ -285,7 +316,7 @@ open(os.path.join(ROOT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nDis
 # каталог-ссылки для главной (видимы поисковикам без JS)
 nav = '<nav id="seo-cats"><h2>Каталог</h2>' + ''.join(f'<p><a href="/c/{cslug[c]}/"><b>{E(c)}</b></a>: ' + ', '.join(f'<a href="/c/{sslug[(c,s)]}/">{E(s)}</a>' for s in (sorted(subs) if any(p.get('br') != 'HLT' for p in next(iter(subs.values()))) else sorted(sorted(subs, key=lambda x: -len(subs[x]))[:15])) if sslug[(c,s)] != cslug[c]) + '</p>' for c, subs in cats.items()) + '</nav>'
 nav = re.sub(r'^.*?</h2>', '', nav, flags=re.S); lines = {c: l for c, l in zip(cats, re.findall(r'<p>.*?</p>', nav, re.S))}
-nav = '<nav id="seo-cats"><h2>Каталог</h2>' + ''.join(f'<h3><a href="/c/{g["u"]}/">{E(g["n"])}</a></h3>' + ''.join(lines[c] for c in g['c'] if c in lines) for g in GR) + '</nav>'
+nav = '<nav id="seo-cats"><h2>Каталог</h2>' + ''.join(f'<h3><a href="/c/{g["u"]}/">{E(g["n"])}</a></h3>' + ''.join(lines[c] for c in g['c'] if c in lines) for g in GR) + '<h3><a href="/podborki/">Подборки</a></h3><p>' + pb_links([(s, t) for s, t, v in PB]) + '</p></nav>'
 ih = re.sub(r'<nav id="seo-cats">.*?</nav>', lambda m: nav, ih, flags=re.S); open(ip, 'w', encoding='utf-8').write(ih)
 p4 = os.path.join(ROOT, '404.html'); h4 = open(p4, encoding='utf-8').read()
 open(p4, 'w', encoding='utf-8').write(re.sub(r'<nav id="seo-cats">.*?</nav>', lambda m: nav.replace('<h2>Каталог</h2>', '<h2>Разделы каталога</h2>'), h4, flags=re.S))
