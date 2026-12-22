@@ -47,6 +47,7 @@ for p in P: p['d0'] = p.get('desc'); p['desc'] = describe(p, BRAND(p)) or None
 # короткое уникальное имя для title: длиннее 60 знаков — обрезаем по слову, артикул сохраняем
 def tname(p):
     n = re.sub(r'\s+', ' ', p['name']).strip()
+    if p.get('br') == 'Energy' and len(n) > 60: n = re.sub(r' (электрический|водяной)(?= Energy)| RAL \d+', '', n)
     if n.startswith('Греющий кабель'): n = n.replace(' (снаружи)', '').replace(', с сальником', '')
     if len(n) <= 60: return n
     s = p['sku']; code = s if (s.startswith('WW-') or p.get('br') in ('HLT', 'Lussole')) else ''
