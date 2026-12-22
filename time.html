@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Время доставки — ALIPO</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>
+body{font:16px/1.6 Manrope,"Segoe UI",Arial,sans-serif;max-width:680px;margin:32px auto;padding:0 16px;color:#0E2230}a{color:#007F7A}h1{font-size:26px;line-height:1.25}
+.g{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 22px}.g button{font:inherit;min-height:48px;padding:8px 14px;border:1px solid #c5d0d3;border-radius:10px;background:#fff;color:inherit;cursor:pointer}
+.g button[aria-pressed=true]{background:#007F7A;border-color:#007F7A;color:#fff}.g button:disabled{color:#6d7a80;background:#eef2f3;text-decoration:line-through;cursor:not-allowed}
+.go{font:inherit;font-weight:700;min-height:48px;padding:10px 24px;border:0;border-radius:10px;background:#007F7A;color:#fff;cursor:pointer}.go:disabled{background:#9fb4b6;cursor:not-allowed}
+button:focus-visible{outline:3px solid #FFB800;outline-offset:2px}.ok{background:#e5f3f2;border-radius:10px;padding:12px 16px}.er{color:#b3261e}pre{white-space:pre-wrap;font:14px/1.5 inherit;font-family:inherit;background:#f4f7f7;padding:12px;border-radius:10px}</style></head>
+<body><a href="/"><img src="/logo.svg" alt="ALIPO" height="40"></a><main id="m" aria-live="polite"><p>Загружаем заказ…</p></main>
+<script>
+const SB="https://ucefqsigbgfuyxumoqzm.supabase.co",K="sb_publishable_n_jEOwCOyAB9h5lOgCtJzw_gyKL7oBj",m=document.getElementById("m");
+const rpc=(f,b)=>fetch(SB+"/rest/v1/rpc/"+f,{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify(b)}).then(r=>{if(!r.ok)throw 0;return r.json()});
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const rub=n=>Number(n).toLocaleString("ru-RU")+" ₽",day=d=>new Date(d+"T12:00:00").toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"});
+const bad=()=>m.innerHTML='<h1>Заказ не найден</h1><p>Откройте ссылку из письма целиком. Если не получается, напишите на <a href="mailto:info@alipo.ru">info@alipo.ru</a>.</p>';
+const fail=()=>m.innerHTML='<h1>Нет связи с сервером</h1><p>Попробуйте обновить страницу через минуту.</p>';
+let D,d,s,T;
+function draw(msg){
+ let h=`<h1>Доставка заказа ${esc(D.no)}</h1><p>Сумма: ${rub(D.total)}${D.address&&D.address!="—"?"<br>Адрес: "+esc(D.address):""}</p>`;
+ if(!D.paid){m.innerHTML=h+"<p>Время доставки можно выбрать после оплаты. Когда деньги поступят, мы пришлём письмо.</p>";return}
+ if(!D.courier){m.innerHTML=h+"<p>Заказ отправим транспортной компанией. Данные отправления пришлём на почту.</p>";return}
+ if(D.date)h+=`<p class="ok">Доставка назначена: <b>${day(D.date)}, ${esc(D.slot)}</b></p>`;
+ if(D.locked){m.innerHTML=h+'<p>До доставки меньше двух дней, поэтому изменить время здесь уже нельзя. Напишите на <a href="mailto:info@alipo.ru">info@alipo.ru</a>.</p>';return}
+ const cur=D.days.find(x=>x.d==d);
+ h+=`<h2>${D.date?"Изменить день":"Выберите день"}</h2><div class="g">${D.days.map(x=>`<button data-d="${x.d}" aria-pressed="${x.d==d}" ${x.free.length?"":"disabled"}>${day(x.d)}</button>`).join("")}</div>`;
+ if(cur)h+=`<h2>Выберите время</h2><div class="g">${D.slots.map(v=>`<button data-s="${v}" aria-pressed="${v==s}" ${cur.free.includes(v)?"":"disabled"}>${v}</button>`).join("")}</div>`;
+ h+=(msg?`<p class="er" role="alert">${msg}</p>`:"")+`<button class="go" ${d&&s?"":"disabled"}>${d&&s?`Подтвердить: ${day(d)}, ${s}`:"Подтвердить"}</button>`;
+ m.innerHTML=h;
+ m.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{d=b.dataset.d;s=null;draw();m.querySelector(`[data-d="${d}"]`).focus()});
+ m.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{s=b.dataset.s;draw();m.querySelector(`[data-s="${s}"]`).focus()});
+ m.querySelector(".go").onclick=async e=>{e.target.disabled=true;try{const r=await rpc("delivery_book",{t:T,d,s});D=await rpc("delivery_info",{t:T});d=s=null;
+  draw(r.ok?"":r.error=="busy"?"Это время только что заняли. Выберите другое.":"Это время недоступно. Выберите другое.")}catch(x){draw("Не удалось сохранить. Попробуйте ещё раз.")}}}
+function pay(a,o){const f=o.date?`${day(o.date)}, ${esc(o.slot)}`:"";
+ m.innerHTML=`<h1>Заказ ${esc(o.no)}</h1><p><b>${rub(o.total)}</b><br>${esc(o.name)}<br>${esc(o.email)}</p><pre>${esc(o.items)}</pre>`+(o.paid?`<p class="ok">Оплата отмечена.${o.courier?(f?` Доставка: <b>${f}</b>.`:" Покупатель ещё не выбрал время доставки."):" Отправка транспортной компанией."}</p>`:'<p>Нажмите, когда деньги поступят. Покупателю сразу уйдёт письмо, отменить отметку здесь нельзя.</p><button class="go">Оплата получена</button>');
+ const b=m.querySelector(".go");if(b)b.onclick=async()=>{b.disabled=true;try{await rpc("pay_confirm",{a});pay(a,await rpc("pay_info",{a}))}catch(x){b.disabled=false;b.textContent="Не удалось, попробовать ещё раз"}}}
+async function start(){const q=location.hash.match(/^#([ta])=([0-9a-f-]{36})$/i);if(!q)return bad();try{if(q[1]=="a"){const o=await rpc("pay_info",{a:q[2]});return o.error?bad():pay(q[2],o)}
+ T=q[2];D=await rpc("delivery_info",{t:T});D.error?bad():draw()}catch(x){fail()}}
+addEventListener("hashchange",()=>{d=s=null;start()});start();
+</script></body></html>

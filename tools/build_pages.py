@@ -63,7 +63,7 @@ def page(title, desc, canon, body, ld, ogimg=None, ogtype="website"):
 <meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{canon}"><meta property="og:site_name" content="ALIPO">{og}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>{CSS}</style>{METRIKA}<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script></head><body>
 <header><div class="w"><a class="logo" href="/" aria-label="ALIPO"><img src="/logo-white.svg" alt="ALIPO" height="34"></a><a href="/">Каталог</a><a href="mailto:info@alipo.ru" style="margin-left:auto">info@alipo.ru</a></div></header>
-<div class="w">{body}</div><footer><div class="w">ALIPO — сантехника, обогрев труб, измерительный инструмент, дорожное оборудование. <a href="/">Каталог</a> · <a href="/about.html">О компании</a> · <a href="/offer.html">Оферта</a> · <a href="/privacy.html">Конфиденциальность</a> · <a href="mailto:info@alipo.ru">info@alipo.ru</a></div></footer></body></html>"""
+<div class="w">{body}</div><footer><div class="w">ALIPO — сантехника, обогрев труб, измерительный инструмент, дорожное оборудование. <a href="/">Каталог</a> · <a href="/dostavka.html">Доставка и оплата</a> · <a href="/about.html">О компании</a> · <a href="/offer.html">Оферта</a> · <a href="/privacy.html">Конфиденциальность</a> · <a href="mailto:info@alipo.ru">info@alipo.ru</a></div></footer></body></html>"""
 
 def crumbs(items):
     ld = {'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':i+1,'name':n,'item':BASE+u} for i,(n,u) in enumerate(items)]}
@@ -178,7 +178,7 @@ ih = re.sub(r'const CATV="[^"]*"', 'const CATV="' + datetime.datetime.now().strf
 ih = re.sub(r'https?://alipo\.ru(?=/)', BASE, ih)  # canonical, og и JSON-LD главной — на текущий BASE
 open(ip, 'w', encoding='utf-8').write(ih)
 open(os.path.join(ROOT, 'cat.json'), 'w', encoding='utf-8').write(json.dumps(slim, ensure_ascii=False, separators=(',', ':')))
-for f in ('offer.html', 'privacy.html', 'about.html'): urls.append((BASE + '/' + f, '0.3'))
+for f in ('dostavka.html', 'offer.html', 'privacy.html', 'about.html'): urls.append((BASE + '/' + f, '0.3'))
 open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     ''.join(f'<url><loc>{E(u)}</loc><lastmod>{TODAY}</lastmod><priority>{pr}</priority></url>\n' for u, pr in urls) + '</urlset>\n')
 open(os.path.join(ROOT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nDisallow: /tools/\n\nSitemap: {BASE}/sitemap.xml\n')

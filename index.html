@@ -92,7 +92,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr
 <footer><div class="wrap cols">
   <div><h4>ALIPO</h4>Сантехника и инженерное оборудование<br>Сантехника Wonzon &amp; Woghand</div>
   <div><h4>Контакты</h4><a href="mailto:info@alipo.ru">info@alipo.ru</a><br>Ответим в рабочее время</div>
-  <div><h4>Покупателям</h4>Доставка и оплата<br><a href="#" onclick="openDocs();return false">Каталоги и сертификаты</a><br>Возврат и гарантия<br><a href="about.html">О компании</a><br><a href="privacy.html">Политика конфиденциальности</a><br><a href="offer.html">Публичная оферта</a></div>
+  <div><h4>Покупателям</h4><a href="dostavka.html">Доставка и оплата</a><br><a href="#" onclick="openDocs();return false">Каталоги и сертификаты</a><br>Возврат и гарантия<br><a href="about.html">О компании</a><br><a href="privacy.html">Политика конфиденциальности</a><br><a href="offer.html">Публичная оферта</a></div>
 </div><div class="wrap" style="margin-top:20px">© 2026 ALIPO · ООО «Бизнесмаркет». Цены на сайте не являются публичной офертой до подтверждения заказа менеджером.</div></footer>
 
 <div class="drawer" id="drawer" onclick="if(event.target===this)closeCart()"><div class="panel">
@@ -104,13 +104,13 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr
     <label>Имя / название организации *</label><input name="name" required>
     <label>Телефон *</label><input name="phone" type="tel" required>
     <label>E-mail *</label><input name="email" type="email" required>
-    <label>Доставка</label><select name="delivery"><option>Самовывоз со склада</option><option>Курьер по городу</option><option>Транспортная компания (СДЭК, ПЭК, Деловые Линии)</option></select>
-    <label>Адрес доставки</label><input name="address">
-    <label>Оплата</label><select name="pay"><option>Банковской картой онлайн (ЮKassa)</option><option>СБП</option><option>Счёт для юрлица</option><option>При получении</option></select>
+    <label>Доставка</label><select name="delivery"><option value="Курьером по адресу">Курьером по адресу — время выберете после оплаты</option><option>Транспортная компания (СДЭК, ПЭК, Деловые Линии)</option></select>
+    <label>Адрес доставки *</label><input name="address" required autocomplete="street-address">
+    <label>Оплата</label><select name="pay"><option>Банковской картой онлайн (ЮKassa)</option><option>СБП</option><option>Счёт для юрлица</option></select>
     <label>Комментарий</label><textarea name="comment" rows="2"></textarea>
     <label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input type="checkbox" required style="width:auto;margin-top:3px"> Согласен с <a href="offer.html" target="_blank">офертой</a> и <a href="privacy.html" target="_blank">политикой обработки персональных данных</a></label>
     <button class="primary">Оформить заказ</button>
-    <div class="note">Менеджер подтвердит наличие и пришлёт ссылку на оплату или счёт.</div>
+    <div class="note">Менеджер подтвердит наличие и пришлёт ссылку на оплату или счёт. После оплаты вы выберете день и время доставки, ближайший день — послезавтра. <a href="dostavka.html" target="_blank">Подробнее</a></div>
   </form>
 </div></div>
 <div class="drawer" id="pm" onclick="if(event.target===this)closeP()"><div class="panel" style="width:min(620px,100%)"><button class="x" onclick="closeP()">×</button><div id="pbody"></div></div></div>
@@ -126,7 +126,7 @@ const SAN=[["Смесители","🚰"],["Душевые системы","🚿"
 const ICON=Object.fromEntries([...HLT.map(c=>[c,"🔌"]),...EL.map(c=>[c[0],c[2]]),...SAN]);
 const NAME=Object.fromEntries(EL.map(c=>[c[0],c[1]]));
 let P=[];
-const CATV="2612221329";let BY={},cat="all",sub="",shown=48,cart={};
+const CATV="2612221342";let BY={},cat="all",sub="",shown=48,cart={};
 try{cart=JSON.parse(localStorage.getItem("alipo_cart2")||"{}")}catch(e){}
 const rub=n=>{n=Math.round(n*100)/100;return n.toLocaleString("ru-RU",Number.isInteger(n)?{}:{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽"},esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function index(){BY={};P.forEach(p=>{p.unit=p.unit||"шт";BY[p.sku]=p});Object.keys(cart).forEach(k=>{if(!BY[k])delete cart[k]})}
