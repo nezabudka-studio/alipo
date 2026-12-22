@@ -126,7 +126,7 @@ const SAN=[["Смесители","🚰"],["Душевые системы","🚿"
 const ICON=Object.fromEntries([...HLT.map(c=>[c,"🔌"]),...EL.map(c=>[c[0],c[2]]),...SAN]);
 const NAME=Object.fromEntries(EL.map(c=>[c[0],c[1]]));
 let P=[];
-const CATV="2612220842";let BY={},cat="all",sub="",shown=48,cart={};
+const CATV="2612220956";let BY={},cat="all",sub="",shown=48,cart={};
 try{cart=JSON.parse(localStorage.getItem("alipo_cart2")||"{}")}catch(e){}
 const rub=n=>{n=Math.round(n*100)/100;return n.toLocaleString("ru-RU",Number.isInteger(n)?{}:{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽"},esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function index(){BY={};P.forEach(p=>{p.unit=p.unit||"шт";BY[p.sku]=p});Object.keys(cart).forEach(k=>{if(!BY[k])delete cart[k]})}
