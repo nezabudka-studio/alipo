@@ -13,7 +13,7 @@ def slug(s):
 def load(f):
     p = os.path.join(ROOT, f)
     return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else []
-P = load('ww.json') + load('heat.json') + load('measure.json') + load('idn.json') + load('me.json') + load('hlt.json') + load('energy.json')
+P = load('ww.json') + load('heat.json') + load('measure.json') + load('idn.json') + load('me.json') + load('hlt.json') + load('energy.json') + load('lussole.json')
 GROUP = {'Смесители':'Сантехника','Душевые системы':'Сантехника','Аксессуары для ванной':'Сантехника','Полотенцесушители':'Сантехника',
          'Унитазы, инсталляции, трапы':'Сантехника','Раковины и слив':'Сантехника','Обогрев труб':'Сантехника',
          'Измерительный инструмент':'Инструмент','Дорожное оборудование':'Дорожное оборудование','KNX и умный дом':'Электрика'}
@@ -27,7 +27,7 @@ def rub(n):
     return (f'{n:,}' if n == int(n) else f'{n:,.2f}').replace(',', ' ').replace('.', ',')
 seen = {}
 for p in P:
-    s = slug(p['name'])[:60].strip('-') + '-' + slug(p['sku']) if p.get('br') in ('HLT', 'Energy') else slug(p['sku'] if p['sku'].startswith('WW-') else p['name'] + '-' + p['sku'][-4:])
+    s = slug(p['name']) if p.get('br') == 'Lussole' else slug(p['name'])[:60].strip('-') + '-' + slug(p['sku']) if p.get('br') in ('HLT', 'Energy') else slug(p['sku'] if p['sku'].startswith('WW-') else p['name'] + '-' + p['sku'][-4:])
     while s in seen: s += '-2'
     seen[s] = 1; p['slug'] = s
 cats = {}
@@ -63,7 +63,7 @@ def page(title, desc, canon, body, ld, ogimg=None, ogtype="website"):
 <meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{canon}"><meta property="og:site_name" content="ALIPO">{og}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>{CSS}</style>{METRIKA}<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script></head><body>
 <header><div class="w"><a class="logo" href="/" aria-label="ALIPO"><img src="/logo-white.svg" alt="ALIPO" height="34"></a><a href="/">Каталог</a><a href="mailto:info@alipo.ru" style="margin-left:auto">info@alipo.ru</a></div></header>
-<div class="w">{body}</div><footer><div class="w">ALIPO — сантехника, обогрев труб, измерительный инструмент, дорожное оборудование. <a href="/">Каталог</a> · <a href="/dostavka.html">Доставка и оплата</a> · <a href="/about.html">О компании</a> · <a href="/offer.html">Оферта</a> · <a href="/privacy.html">Конфиденциальность</a> · <a href="mailto:info@alipo.ru">info@alipo.ru</a></div></footer></body></html>"""
+<div class="w">{body}</div><footer><div class="w">ALIPO — сантехника, светильники, электротехника, обогрев труб, инструмент, дорожное оборудование. <a href="/">Каталог</a> · <a href="/dostavka.html">Доставка и оплата</a> · <a href="/about.html">О компании</a> · <a href="/offer.html">Оферта</a> · <a href="/privacy.html">Конфиденциальность</a> · <a href="mailto:info@alipo.ru">info@alipo.ru</a></div></footer></body></html>"""
 
 def crumbs(items):
     ld = {'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':i+1,'name':n,'item':BASE+u} for i,(n,u) in enumerate(items)]}
@@ -96,7 +96,7 @@ for p in P:
     avail = None if p.get('q') is None else p['q'] > 0
     imgs = [f"{BASE}/img/{p['sku']}/{i}.jpg" for i in range(1, p['ph']+1)] if p.get('ph') else ([p['img']] if p.get('img') else [])
     rows = [('Артикул', p['sku']), ('Бренд', BRAND(p)), ('Коллекция', p.get('col')), ('Материал', p.get('mat')), ('Цвет', p.get('color')),
-            ('Поверхность', p.get('surf')), ('Монтаж', p.get('mount')), ('Гарантия', p.get('war')), ('Страна', p.get('country'))]
+            ('Поверхность', p.get('surf')), ('Монтаж', p.get('mount')), ('Гарантия', p.get('war')), ('Страна', p.get('country'))] + [tuple(r) for r in p.get('sp', [])]
     spec = ''.join(f'<tr><td>{a}</td><td>{E(b)}</td></tr>' for a, b in rows if b)
     stock = '' if avail is None else (f'<p class="ok">● В наличии: {p["q"]} {p.get("unit") or "шт"}</p>' if avail else '<p class="no">● Под заказ — срок уточнит менеджер</p>')
     docs = ''.join(f'<p><a href="{E(u)}" target="_blank" rel="noopener">{t}</a></p>' for u, t in ((p.get('man'),'Руководство по эксплуатации (PDF)'),(p.get('m3d'),'3D-модель'),(p.get('det'),'Детальное описание')) if u)
@@ -137,7 +137,13 @@ def listing(title, rel, path, items, intro, subs=None, key=None):
     write('c/' + rel, page(f'{title} — купить, цены | ALIPO', f'{title}: {plural(len(items))} с ценами и наличием. Интернет-магазин ALIPO, доставка по России.', BASE+f'/c/{rel}/', body, ld))
     urls.append((BASE + f'/c/{rel}/', '0.8'))
 
-INTRO = {'Щитовые аксессуары':'Шины N и PE, кросс-модули, распределительные блоки, DIN-рейки, изоляторы, клеммы на DIN-рейку, сальники, кабельные вводы и маркеры HLT для сборки электрощитов.',
+INTRO = {'Люстры':'Люстры Lussole: подвесные, потолочные и мультиплекс, со сменными лампами и со встроенными светодиодами.',
+ 'Подвесные светильники':'Подвесные светильники Lussole для кухни, столовой и барной стойки: одиночные и линейные.',
+ 'Потолочные светильники и споты':'Потолочные светильники, споты и трековые светильники Lussole для основного и направленного света.',
+ 'Бра и подсветка':'Настенные бра и подсветка для картин Lussole.',
+ 'Торшеры и настольные лампы':'Торшеры и настольные лампы Lussole для чтения, работы и мягкого вечернего света.',
+ 'Лампы':'Декоративные лампы накаливания и светодиодные лампы Lussole.',
+ 'Щитовые аксессуары':'Шины N и PE, кросс-модули, распределительные блоки, DIN-рейки, изоляторы, клеммы на DIN-рейку, сальники, кабельные вводы и маркеры HLT для сборки электрощитов.',
  'Монтажные изделия':'Клеммы, хомуты и стяжки, крепёж, термоусаживаемая трубка и другие изделия HLT для электромонтажа.',
  'Наконечники и зажимы':'Кабельные наконечники, гильзы, зажимы и инструмент HLT для оконцевания и соединения проводов.',
  'Силовые разъёмы':'Силовые вилки и розетки HLT на 16–125 А для подключения оборудования на стройке и производстве.',
@@ -167,7 +173,7 @@ for c, subs in cats.items():
 
 
 # облегчённый каталог для главной: один файл без ссылок на документы (они на /p/)
-DROP = {'bc', 'br', 'man', 'm3d', 'det', 'src', 'art', 'url'}
+DROP = {'sp', 'bc', 'br', 'man', 'm3d', 'det', 'src', 'art', 'url'}
 slim = []
 for p in P:
     d = {k: v for k, v in p.items() if k not in DROP and k != 'slug' and v not in (None, '')}
