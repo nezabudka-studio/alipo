@@ -71,7 +71,7 @@ footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #FFB800;outline-offset:1px}#seo-cats h3{margin:18px 0 0}
 @media(max-width:800px){aside{display:none!important;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px;margin-top:8px}aside.open{display:block!important}aside .cat{white-space:normal;width:100%}aside .cat.g{width:auto}#catbtn{display:flex;gap:8px;align-items:center;width:100%;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:700;color:var(--ink)}.layout{gap:14px}.hero{padding:22px 0}.hero p{display:none}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{padding:10px}.tp{height:90px}.tp img{max-height:90px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.item{padding:10px}#sort{margin-left:0}.fbar select{max-width:100%;flex:1 1 45%}}
 </style>
-<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115252139,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true});function ymGoal(g){try{ym(115252139,"reachGoal",g)}catch(e){}}</script><noscript><div><img src="https://mc.yandex.ru/watch/115252139" style="position:absolute;left:-9999px;" alt=""></div></noscript>
+<script>window.dataLayer=window.dataLayer||[];function ymEc(t,p,a){try{var e={currencyCode:"RUB"};e[t]={products:p};if(a)e[t].actionField=a;window.dataLayer.push({ecommerce:e})}catch(x){}}function ymEcNext(t,p){try{sessionStorage.setItem("alipo_ec",JSON.stringify([t,p]))}catch(x){}}try{(function(q){if(q){sessionStorage.removeItem("alipo_ec");q=JSON.parse(q);ymEc(q[0],q[1])}})(sessionStorage.getItem("alipo_ec"))}catch(x){}(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(115252139,"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true,ecommerce:"dataLayer"});function ymGoal(g){try{ym(115252139,"reachGoal",g)}catch(e){}}</script><noscript><div><img src="https://mc.yandex.ru/watch/115252139" style="position:absolute;left:-9999px;" alt=""></div></noscript>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#007F7A">
 </head>
 <body>
@@ -144,7 +144,7 @@ const NAME={"KNX и умный дом":"KNX и умный дом","Дорожн�
 const GOF={};GROUPS.forEach(g=>g.c.forEach(c=>GOF[c]=g));
 const ICON=new Proxy({},{get:(_,c)=>GOF[c]?svg(GOF[c].i):svg('<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/>')});
 let P=[];
-const CATV="2612222036";let BY={},cat="home",sub="",shown=48,cart={};
+const CATV="2612231239";let BY={},cat="home",sub="",shown=48,cart={};
 try{cart=JSON.parse(localStorage.getItem("alipo_cart2")||"{}")}catch(e){}
 const rub=n=>{n=Math.round(n*100)/100;return n.toLocaleString("ru-RU",Number.isInteger(n)?{}:{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽"},esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function index(){BY={};P.forEach(p=>{p.unit=p.unit||"шт";BY[p.sku]=p});if(P.length)Object.keys(cart).forEach(k=>{if(!BY[k])delete cart[k]})}
@@ -197,12 +197,13 @@ function openP(k){const p=BY[k],row=(a,b)=>b?`<tr><td>${a}</td><td>${esc(b)}</td
  <div class="price">${rub(p.price)} ${p.old?`<s>${rub(p.old)}</s>`:""}</div>${p.desc?`<p>${esc(p.desc)}</p>`:""}
  <table class="spec">${row("Коллекция",p.col)}${row("Материал",p.mat)}${row("Цвет",p.color)}${row("Поверхность",p.surf)}${row("Монтаж",p.mount)}${row("Комплектация",p.kit)}${row("Гарантия",p.war)}${row("Страна",p.country)}</table>
  ${p.u?`<div class="docs"><a href="/p/${esc(p.u)}/">Все характеристики, инструкции и документы →</a></div>`:""}
- <button class="primary" onclick="add('${p.sku}');closeP()">В корзину</button>`;pm.classList.add("open")}
+ <button class="primary" onclick="add('${p.sku}');closeP()">В корзину</button>`;pm.classList.add("open");ymEc("detail",[ecP(k)])}
 function closeP(){pm.classList.remove("open")}
 function av(p,full){if(p.q==null)return"";return p.q>0?`<div class="av ok">● В наличии${full?": "+p.q+" "+p.unit+(p.unit=="м"?"":"."):p.q<=3?" (мало)":""}</div>`:`<div class="av no">● Под заказ — срок уточнит менеджер</div>`}
 function step(p){return 1}
-function add(k){ymGoal("cart_add");cart[k]=(cart[k]||0)+step(BY[k]);save();upd();toast("Добавлено: "+BY[k].name)}
-function chg(k,d){cart[k]=(cart[k]||0)+d*step(BY[k]);if(cart[k]<=0)delete cart[k];save();upd();drawLines()}
+const ecP=(k,q=1)=>{const p=BY[k],c=x=>String(x).replace(/\//g,"-");return{id:p.sku,name:p.name,price:p.price,brand:p.br||"",category:c(p.cat)+(p.sub&&p.sub!==p.cat?"/"+c(p.sub):""),quantity:q}};
+function add(k){ymGoal("cart_add");ymEc("add",[ecP(k,step(BY[k]))]);cart[k]=(cart[k]||0)+step(BY[k]);save();upd();toast("Добавлено: "+BY[k].name)}
+function chg(k,d){ymEc(d>0?"add":"remove",[ecP(k,step(BY[k]))]);cart[k]=(cart[k]||0)+d*step(BY[k]);if(cart[k]<=0)delete cart[k];save();upd();drawLines()}
 function sum(){return Object.entries(cart).reduce((s,[k,q])=>s+(BY[k]?BY[k].price*q:0),0)}
 function upd(){cc.textContent=Object.keys(cart).length;cs.textContent=rub(sum())}
 function drawLines(){const e=Object.entries(cart).filter(([k])=>BY[k]);lines.innerHTML=e.length?e.map(([k,q])=>`<div class="row"><div class="n">${esc(BY[k].name)}<br><small>${rub(BY[k].price)} / ${BY[k].unit}</small></div><div class="qty"><button onclick="chg('${k}',-1)">−</button>${q} ${BY[k].unit}<button onclick="chg('${k}',1)">+</button></div></div>`).join(""):"<p>Корзина пуста</p>";tot.textContent=e.length?"Итого: "+rub(sum()):"";order.style.display=e.length?"block":"none"}
@@ -218,7 +219,7 @@ function submitOrder(ev){ev.preventDefault();const f=new FormData(order),btn=ord
  const items=lines.map((l,i)=>`${i+1}. ${l.sku} — ${l.name}\n   ${l.qty} ${l.unit} × ${rub(l.price)} = ${rub(l.price*l.qty)}${l.stock!=null?(l.stock>0?` (на складе: ${l.stock})`:" (под заказ)"):""}`).join("\n");
  const cust={};for(const [k,v] of f.entries())if(LBL[k])cust[LBL[k]]=v||"—";
  const total=sum();
- const done=()=>{ymGoal("order");if(PAY_URL&&String(f.get("pay")).includes("онлайн"))setTimeout(()=>location.href=PAY_URL,1500);
+ const done=()=>{ymGoal("order");ymEc("purchase",lines.map(l=>ecP(l.sku,l.qty)),{id:no,revenue:total});if(PAY_URL&&String(f.get("pay")).includes("онлайн"))setTimeout(()=>location.href=PAY_URL,1500);
    cart={};save();upd();order.reset();closeCart();
    pbody.innerHTML=`<h2>Заказ ${no} принят</h2><p>Спасибо! Подтверждение придёт на ${esc(f.get("email"))}. Менеджер свяжется с вами, подтвердит наличие и сроки и пришлёт ссылку на оплату или счёт.</p><button class="primary" onclick="closeP()">Хорошо</button>`;pm.classList.add("open")};
  const fallback=()=>fetch(ORDER_URL,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(Object.assign({"_subject":`Заказ ${no} с сайта alipo.ru — ${rub(total)}`,"_template":"box","_captcha":"false","_replyto":f.get("email"),"Номер заказа":no,"Товары":items,"Итого":rub(total)},cust))}).then(r=>r.json()).then(j=>{if(!(j.success===true||j.success==="true"))throw 0});

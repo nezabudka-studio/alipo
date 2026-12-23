@@ -150,6 +150,13 @@ cslug = {c: slug(c) for c in cats}; sslug = {}
 for c, subs in cats.items():
     for s in subs: sslug[(c, s)] = cslug[c] + '/' + slug(s) if s != c else cslug[c]
 
+def ec_json(p):
+    # товар для электронной коммерции Метрики, те же поля, что ecP() в index.html
+    c, s = p['cat'], p.get('sub')
+    cat = c.replace('/', '-') + ('/' + s.replace('/', '-') if s and s != c else '')
+    d = {'id': p['sku'], 'name': p['name'], 'price': p['price'], 'brand': BRAND(p) or '', 'category': cat, 'quantity': 1}
+    return json.dumps(d, ensure_ascii=False).replace('<', '\\u003c')
+
 def sim_html(p):
     pool = [q for q in cats[p['cat']][p.get('sub') or p['cat']] if q is not p]
     pool.sort(key=lambda q: (not q.get('ph') and not q.get('img'), abs(q['price'] - p['price'])))
@@ -174,10 +181,10 @@ for p in P:
     price = rub(p['price'])
     old = f' <s>{rub(p["old"])} ₽</s>' if p.get('old') else ''
     body = f"""{bc}<div class="card"><div>{gal}</div><div><h1>{E(p['name'])}</h1><div class="pr">{price} ₽{old} <small style="font-size:15px;font-weight:400;color:#5d6675">/ {p.get('unit') or 'шт'}</small></div>{stock}
-<p><button class="btn" onclick="try{{ymGoal('cart_add')}}catch(e){{}};try{{var c=JSON.parse(localStorage.getItem('alipo_cart2')||'{{}}');c['{E(p['sku'])}']=(c['{E(p['sku'])}']||0)+1;localStorage.setItem('alipo_cart2',JSON.stringify(c))}}catch(e){{}};location.href='/#cart'">В корзину</button></p>
+<p><button class="btn" onclick="try{{ymGoal('cart_add')}}catch(e){{}};try{{ymEcNext('add',[EC])}}catch(e){{}};try{{var c=JSON.parse(localStorage.getItem('alipo_cart2')||'{{}}');c['{E(p['sku'])}']=(c['{E(p['sku'])}']||0)+1;localStorage.setItem('alipo_cart2',JSON.stringify(c))}}catch(e){{}};location.href='/#cart'">В корзину</button></p>
 {f'<p>{E(p["desc"])}</p>' if p.get('desc') else ''}{var_html(p)}{pb_html(p)}<table>{spec}</table>{docs}
 <p style="font-size:14px;color:#5d6675">Заказ оформляется на сайте, менеджер подтвердит наличие и сроки. Вопросы: <a href="mailto:info@alipo.ru">info@alipo.ru</a></p></div></div>
-{sim_html(p)}<p><a href="{su}">← Все товары раздела «{E(s)}»</a></p>"""
+<script>var EC={ec_json(p)};ymEc("detail",[EC])</script>{sim_html(p)}<p><a href="{su}">← Все товары раздела «{E(s)}»</a></p>"""
     offer = {'@type':'Offer','url':canon,'priceCurrency':'RUB','price':p['price'],'itemCondition':'https://schema.org/NewCondition'}
     if avail is not None: offer['availability'] = 'https://schema.org/' + ('InStock' if avail else 'PreOrder')  # остаток неизвестен — не заявляем
     ld = {'@context':'https://schema.org','@graph':[{'@type':'Product','name':p['name'],'sku':p['sku'],'gtin13':p.get('bc'),'image':imgs[:4] or None,
