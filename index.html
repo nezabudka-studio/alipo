@@ -118,13 +118,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
   <form id="order" onsubmit="return submitOrder(event)">
     <h3>Оформление заказа</h3>
     <label>Покупатель</label><select name="type"><option>Физическое лицо</option><option>Юридическое лицо / ИП</option></select>
-    <label>Имя / название организации *</label><input name="name" required>
-    <label>Телефон *</label><input name="phone" type="tel" required>
-    <label>E-mail *</label><input name="email" type="email" required>
+    <label>Имя / название организации *</label><input class="ym-disable-keys" name="name" required>
+    <label>Телефон *</label><input class="ym-disable-keys" name="phone" type="tel" required>
+    <label>E-mail *</label><input class="ym-disable-keys" name="email" type="email" required>
     <label>Доставка</label><select name="delivery"><option value="Курьером по Москве">Курьером по Москве — время выберете после оплаты</option><option value="Курьером по Московской области">Курьером по Московской области — время выберете после оплаты</option><option value="Транспортная компания СДЭК">В другой регион — СДЭК, по тарифу перевозчика</option><option value="Транспортная компания Ozon">В другой регион — Ozon, по тарифу перевозчика</option></select>
-    <label>Адрес доставки или пункта выдачи *</label><input name="address" required autocomplete="street-address">
+    <label>Адрес доставки или пункта выдачи *</label><input class="ym-disable-keys" name="address" required autocomplete="street-address">
     <label>Оплата</label><select name="pay"><option>Банковской картой онлайн (ЮKassa)</option><option>СБП</option><option>Счёт для юрлица</option></select>
-    <label>Комментарий</label><textarea name="comment" rows="2"></textarea>
+    <label>Комментарий</label><textarea class="ym-disable-keys" name="comment" rows="2"></textarea>
     <label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input type="checkbox" required style="width:auto;margin-top:3px"> Согласен с <a href="offer.html" target="_blank">офертой</a> и <a href="privacy.html" target="_blank">политикой обработки персональных данных</a></label>
     <button class="primary">Оформить заказ</button>
     <div class="note">Менеджер подтвердит наличие и пришлёт ссылку на оплату или счёт. Наличные не принимаем. После оплаты вы выберете день и время доставки, ближайший день — послезавтра, кроме праздников. <a href="dostavka.html" target="_blank">Подробнее</a></div>
@@ -221,7 +221,7 @@ function submitOrder(ev){ev.preventDefault();const f=new FormData(order),btn=ord
  const total=sum();
  const done=()=>{ymGoal("order");ymEc("purchase",lines.map(l=>ecP(l.sku,l.qty)),{id:no,revenue:total});if(PAY_URL&&String(f.get("pay")).includes("онлайн"))setTimeout(()=>location.href=PAY_URL,1500);
    cart={};save();upd();order.reset();closeCart();
-   pbody.innerHTML=`<h2>Заказ ${no} принят</h2><p>Спасибо! Подтверждение придёт на ${esc(f.get("email"))}. Менеджер свяжется с вами, подтвердит наличие и сроки и пришлёт ссылку на оплату или счёт.</p><button class="primary" onclick="closeP()">Хорошо</button>`;pm.classList.add("open")};
+   pbody.innerHTML=`<h2>Заказ ${no} принят</h2><p>Спасибо! Подтверждение придёт на <span class="ym-hide-content">${esc(f.get("email"))}</span>. Менеджер свяжется с вами, подтвердит наличие и сроки и пришлёт ссылку на оплату или счёт.</p><button class="primary" onclick="closeP()">Хорошо</button>`;pm.classList.add("open")};
  const fallback=()=>fetch(ORDER_URL,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(Object.assign({"_subject":`Заказ ${no} с сайта alipo.ru — ${rub(total)}`,"_template":"box","_captcha":"false","_replyto":f.get("email"),"Номер заказа":no,"Товары":items,"Итого":rub(total)},cust))}).then(r=>r.json()).then(j=>{if(!(j.success===true||j.success==="true"))throw 0});
  btn.disabled=true;btn.textContent="Отправляем…";
  sbPost("orders",{order_no:no,total,items_text:items,customer:cust,items:lines}).then(r=>{if(!r.ok)throw 0}).catch(fallback).then(done)
