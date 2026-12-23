@@ -139,7 +139,7 @@ def crumbs(items):
     ld = {'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':i+1,'name':n,'item':BASE+u} for i,(n,u) in enumerate(items)]}
     return '<nav class="bc">' + ' › '.join(f'<a href="{u}">{E(n)}</a>' for n,u in items[:-1]) + f' › {E(items[-1][0])}</nav>', ld
 
-for d in ('p','c','podborki'):
+for d in ('p','c','podborki','stati'):
     shutil.rmtree(os.path.join(ROOT, d), ignore_errors=True)
 def write(rel, text):
     path = os.path.join(ROOT, rel, 'index.html'); os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -196,6 +196,11 @@ for p in P:
     urls.append((canon, '0.6')); p['url'] = canon
 
 TX = json.load(open(os.path.join(ROOT, 'tools', 'cat_texts.json'), encoding='utf-8')) if os.path.exists(os.path.join(ROOT, 'tools', 'cat_texts.json')) else {}
+import articles
+ART = articles.load(ROOT)
+def art_block(cs):
+    L = [a for a in ART if set(a['cats']) & set(cs)]
+    return '<h2 style="font-size:20px;margin-top:28px">Полезные статьи</h2><p>' + '<br>'.join(f'<a href="/stati/{a["slug"]}/">{E(a["title"])}</a>' for a in L) + '</p>' if L else ''
 def listing(title, rel, path, items, intro, subs=None, key=None, root='c', more=''):
     bc, bld = crumbs(path)
     sl = ''.join(f'<a class="btn" style="margin:4px;padding:6px 12px;font-weight:400;background:#fff;border:1px solid #e3e6eb" href="/c/{u}/">{E(n)} ({k})</a>' for n, u, k in (subs or []))
@@ -210,6 +215,7 @@ def listing(title, rel, path, items, intro, subs=None, key=None, root='c', more=
             extra += '<h2>Частые вопросы</h2>' + ''.join(f'<h3 style="font-size:16px;margin-bottom:4px">{E(q)}</h3><p style="margin-top:0">{E(a)}</p>' for q, a in tx['faq'])
             graph.append({'@type':'FAQPage','mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q, a in tx['faq']]})
         extra += '</section>'
+    if root == 'c' and items: more += art_block([items[0]['cat']])
     body = f'{bc}<h1>{E(title)}</h1><p>{E(intro)}</p><div>{sl}</div><p>{plural(len(items))}</p><div class="grid">{cards}</div>{more}{extra}'
     ld = {'@context':'https://schema.org','@graph':graph}
     write(root + '/' + rel, page(f'{title} — купить, цены | ALIPO', f'{title}: {plural(len(items))} с ценами и наличием. Интернет-магазин ALIPO, доставка по России.', BASE+f'/{root}/{rel}/', body, ld))
@@ -287,6 +293,32 @@ def pb_group(g):
 write('podborki', page('Подборки товаров по цвету, стилю и назначению | ALIPO', 'Готовые подборки: чёрные и золотые смесители, люстры в стиле лофт, полотенцесушители по цвету, силовые разъёмы и другое.', BASE + '/podborki/', f'{bc}<h1>Подборки</h1>' + ''.join(pb_group(g) for g in GR), {'@context':'https://schema.org','@graph':[{'@type':'CollectionPage','name':'Подборки','url':BASE + '/podborki/'}, bld]}))
 urls.append((BASE + '/podborki/', '0.6')); print('podborki', len(PB))
 
+# статьи /stati/<slug>/ и общий список (tools/articles.py, тексты в tools/articles/)
+def art_cards(a):
+    if a['cards'] == 'lamps': v = [p for m in re.findall(r'\{\{price:([^}]+)\}\}', a['body']) for p in P if p['sku'] == m]
+    elif a['cards'] == 'heat': v = [p for p in P if p['cat'] == 'Обогрев труб' and ' м' in p['name'] and re.search(r' Вт/м, 10 м', p['name'])]
+    else:
+        v = []
+        for s_ in dict.fromkeys(re.findall(r'\{\{rng:([^}]+)\}\}', a['body'])):
+            c = sorted((p for p in P if p.get('sub') == s_ and p.get('ph') and (p.get('q') or 0) > 5), key=lambda p: p['price']); v += c[:1] + c[len(c)//2:len(c)//2+1]
+    return ''.join(f'<a class="it" href="/p/{p["slug"]}/">' + (f'<img src="{E(img(p))}" alt="{E(p["name"])}" loading="lazy">' if img(p) else '') + f'<span>{E(p["name"])}</span><b>{rub(p["price"])} ₽</b></a>' for p in v)
+RU_M = 'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split()
+for a in ART:
+    u = f"/stati/{a['slug']}/"; bc, bld = crumbs([('Главная','/'), ('Статьи','/stati/'), (a['title'], u)])
+    h, faq = articles.render(articles.fill(a['body'], P, rub, plural)); y, m, d = a['date'].split('-')
+    others = ''.join(f'<li><a href="/stati/{b["slug"]}/">{E(b["title"])}</a></li>' for b in ART if b is not a)
+    links = ' · '.join(f'<a href="/c/{cslug[c]}/">Все товары раздела «{E(c)}»</a>' for c in a['cats'])
+    g = [{'@type':'Article','headline':a['title'],'description':a['desc'],'datePublished':a['date'],'dateModified':a.get('updated', a['date']),'inLanguage':'ru','mainEntityOfPage':BASE + u,'image':BASE + '/og.png','author':{'@type':'Organization','name':'ALIPO','url':BASE + '/about.html'},'publisher':{'@type':'Organization','name':'ALIPO','url':BASE + '/','logo':{'@type':'ImageObject','url':BASE + '/logo.svg'}}}, bld]
+    if faq: g.append({'@type':'FAQPage','mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', t)}} for q, t in faq]})
+    write('stati/' + a['slug'], page(a['short'] + (' | ALIPO' if len(a['short']) <= 57 else ''), a['desc'], BASE + u,
+          f'{articles.CSS}{bc}<article class="art"><h1>{E(a["title"])}</h1><p class="dt">{int(d)} {RU_M[int(m)-1]} {y}</p>{h}</article><h2 style="font-size:20px;margin-top:28px">Товары по теме</h2><div class="grid">{art_cards(a)}</div><p>{links}</p>' + (f'<h2 style="font-size:20px;margin-top:28px">Другие статьи</h2><ul>{others}</ul>' if others else ''),
+          {'@context':'https://schema.org','@graph':g}, None, 'article'))
+    urls.append((BASE + u, '0.7'))
+bc, bld = crumbs([('Главная','/'), ('Статьи','/stati/')])
+write('stati', page('Статьи: как выбрать сантехнику, свет и обогрев | ALIPO', 'Советы ALIPO по выбору: греющий кабель для трубы, смеситель для ванной и кухни, люстра по площади комнаты.', BASE + '/stati/', f'{bc}<h1>Статьи</h1><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">' + ''.join(f'<a class="it" href="/stati/{a["slug"]}/"><b style="margin:0 0 8px;font-size:18px">{E(a["title"])}</b><span>{E(a["desc"])}</span></a>' for a in ART) + '</div>',
+      {'@context':'https://schema.org','@graph':[{'@type':'CollectionPage','name':'Статьи','url':BASE + '/stati/'}, bld]}))
+urls.append((BASE + '/stati/', '0.6')); print('stati', len(ART))
+
 # переадресация со старых мелких подразделов (GitHub Pages не умеет 301)
 nr = 0
 for (c, s), olds in OLD.items():
@@ -323,7 +355,7 @@ open(os.path.join(ROOT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nDis
 # каталог-ссылки для главной (видимы поисковикам без JS)
 nav = '<nav id="seo-cats"><h2>Каталог</h2>' + ''.join(f'<p><a href="/c/{cslug[c]}/"><b>{E(c)}</b></a>: ' + ', '.join(f'<a href="/c/{sslug[(c,s)]}/">{E(s)}</a>' for s in (sorted(subs) if any(p.get('br') != 'HLT' for p in next(iter(subs.values()))) else sorted(sorted(subs, key=lambda x: -len(subs[x]))[:15])) if sslug[(c,s)] != cslug[c]) + '</p>' for c, subs in cats.items()) + '</nav>'
 nav = re.sub(r'^.*?</h2>', '', nav, flags=re.S); lines = {c: l for c, l in zip(cats, re.findall(r'<p>.*?</p>', nav, re.S))}
-nav = '<nav id="seo-cats"><h2>Каталог</h2>' + ''.join(f'<h3><a href="/c/{g["u"]}/">{E(g["n"])}</a></h3>' + ''.join(lines[c] for c in g['c'] if c in lines) for g in GR) + '<h3><a href="/podborki/">Подборки</a></h3><p>' + pb_links([(s, t) for s, t, v in PB]) + '</p></nav>'
+nav = '<nav id="seo-cats"><h2>Каталог</h2>' + ''.join(f'<h3><a href="/c/{g["u"]}/">{E(g["n"])}</a></h3>' + ''.join(lines[c] for c in g['c'] if c in lines) for g in GR) + '<h3><a href="/podborki/">Подборки</a></h3><p>' + pb_links([(s, t) for s, t, v in PB]) + '</p><h3><a href="/stati/">Статьи</a></h3><p>' + ' · '.join(f'<a href="/stati/{a["slug"]}/">{E(a["title"])}</a>' for a in ART) + '</p></nav>'
 ih = re.sub(r'<nav id="seo-cats">.*?</nav>', lambda m: nav, ih, flags=re.S); open(ip, 'w', encoding='utf-8').write(ih)
 p4 = os.path.join(ROOT, '404.html'); h4 = open(p4, encoding='utf-8').read()
 open(p4, 'w', encoding='utf-8').write(re.sub(r'<nav id="seo-cats">.*?</nav>', lambda m: nav.replace('<h2>Каталог</h2>', '<h2>Разделы каталога</h2>'), h4, flags=re.S))
