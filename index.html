@@ -144,7 +144,7 @@ const NAME={"KNX и умный дом":"KNX и умный дом","Дорожн�
 const GOF={};GROUPS.forEach(g=>g.c.forEach(c=>GOF[c]=g));
 const ICON=new Proxy({},{get:(_,c)=>GOF[c]?svg(GOF[c].i):svg('<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/>')});
 let P=[];
-const CATV="2612251824";let BY={},cat="home",sub="",shown=48,cart={};
+const CATV="2612251828";let BY={},cat="home",sub="",shown=48,cart={};
 try{cart=JSON.parse(localStorage.getItem("alipo_cart2")||"{}")}catch(e){}
 const rub=n=>{n=Math.round(n*100)/100;return n.toLocaleString("ru-RU",Number.isInteger(n)?{}:{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽"},esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function index(){BY={};P.forEach(p=>{p.unit=p.unit||"шт";BY[p.sku]=p});if(P.length)Object.keys(cart).forEach(k=>{if(!BY[k])delete cart[k]})}
