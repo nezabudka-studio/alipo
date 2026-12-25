@@ -86,7 +86,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 <section class="hero"><div class="wrap">
   <h1>Сантехника, свет и инженерное оборудование для дома, стройки и производства</h1>
   <p>Смесители и душевые системы Wonzon &amp; Woghand, полотенцесушители, тёплый пол, люстры и светильники Lussole, электротехника HLT, греющий кабель для труб, измерительный инструмент, дорожное оборудование и KNX для умного дома. Счёт для юрлиц.</p>
-  <div class="perks"><span>Доставка по России</span><span>Оплата по счёту</span><span>Наличие на складе на сайте</span><span><a href="#" onclick="openDocs();return false" style="color:#fff">Каталоги и сертификаты</a></span></div>
+  <div class="perks"><span>Доставка по России</span><span>Оплата по СБП или счёту</span><span>Наличие на складе на сайте</span><span><a href="#" onclick="openDocs();return false" style="color:#fff">Каталоги и сертификаты</a></span></div>
 </div></section>
 
 <div class="wrap layout">
@@ -117,17 +117,17 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
   <div id="lines"></div><div class="total" id="tot"></div>
   <form id="order" onsubmit="return submitOrder(event)">
     <h3>Оформление заказа</h3>
-    <label>Покупатель</label><select name="type"><option>Физическое лицо</option><option>Юридическое лицо / ИП</option></select>
+    <label>Покупатель</label><select name="type" onchange="this.form.pay.selectedIndex=this.selectedIndex"><option>Физическое лицо</option><option>Юридическое лицо / ИП</option></select>
     <label>Имя / название организации *</label><input class="ym-disable-keys" name="name" required>
     <label>Телефон *</label><input class="ym-disable-keys" name="phone" type="tel" required>
     <label>E-mail *</label><input class="ym-disable-keys" name="email" type="email" required>
     <label>Доставка</label><select name="delivery"><option value="Курьером по Москве">Курьером по Москве — время выберете после оплаты</option><option value="Курьером по Московской области">Курьером по Московской области — время выберете после оплаты</option><option value="Транспортная компания СДЭК">В другой регион — СДЭК, по тарифу перевозчика</option><option value="Транспортная компания Ozon">В другой регион — Ozon, по тарифу перевозчика</option></select>
     <label>Адрес доставки или пункта выдачи *</label><input class="ym-disable-keys" name="address" required autocomplete="street-address">
-    <label>Оплата</label><select name="pay"><option>Банковской картой онлайн (ЮKassa)</option><option>СБП</option><option>Счёт для юрлица</option></select>
+    <label>Оплата</label><select name="pay"><option value="СБП">СБП — по ссылке или QR-коду от менеджера</option><option value="Счёт для юрлица">По счёту — для юрлиц и ИП</option></select>
     <label>Комментарий</label><textarea class="ym-disable-keys" name="comment" rows="2"></textarea>
     <label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink)"><input type="checkbox" required style="width:auto;margin-top:3px"> Согласен с <a href="offer.html" target="_blank">офертой</a> и <a href="privacy.html" target="_blank">политикой обработки персональных данных</a></label>
     <button class="primary">Оформить заказ</button>
-    <div class="note">Менеджер подтвердит наличие и пришлёт ссылку на оплату или счёт. Наличные не принимаем. После оплаты вы выберете день и время доставки, ближайший день — послезавтра, кроме праздников. <a href="dostavka.html" target="_blank">Подробнее</a></div>
+    <div class="note">Менеджер подтвердит наличие и пришлёт ссылку для оплаты по СБП или счёт. Наличные не принимаем. После оплаты вы выберете день и время доставки, ближайший день — послезавтра, кроме праздников. <a href="dostavka.html" target="_blank">Подробнее</a></div>
   </form>
 </div></div>
 <div class="drawer" id="pm" onclick="if(event.target===this)closeP()"><div class="panel" style="width:min(620px,100%)"><button class="x" onclick="closeP()">×</button><div id="pbody"></div></div></div>
@@ -136,7 +136,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 <script>
 // ===== НАСТРОЙКИ =====
 const ORDER_EMAIL = "info@alipo.ru";   // куда приходят заказы
-const PAY_URL = "";                    // ссылка на оплату ЮKassa/Т-Банк (если пусто — оплата после звонка менеджера)
+const PAY_URL = "";                    // ссылка на онлайн-оплату (если пусто — оплата после звонка менеджера)
 
 const GROUPS=[{"n":"Сантехника","ph":"WW-88018073-BG","i":"<path d=\"M4 20h9M6 20v-8a5 5 0 0 1 10 0v1\"/><path d=\"M13 13h6M11 7V4M8 4h6M16 17v2\"/>","c":["Смесители","Душевые системы","Аксессуары для ванной","Раковины и слив","Унитазы, инсталляции, трапы"]},{"n":"Отопление и обогрев","ph":"WW-AL405-GM","i":"<path d=\"M5 4v16M19 4v16M5 8h14M5 12h14M5 16h14\"/>","c":["Полотенцесушители","Тёплый пол","Обогрев труб"]},{"n":"Освещение","ph":"LSP-6011","i":"<path d=\"M12 3v5M5 16a7 7 0 0 1 14 0zM10 19a2 2 0 0 0 4 0\"/>","c":["Люстры","Подвесные светильники","Потолочные светильники и споты","Бра и подсветка","Торшеры и настольные лампы","Лампы","Патроны для ламп"]},{"n":"Электротехника","ph":"081-34-032","i":"<path d=\"M13 3 6 13h5l-1 8 8-11h-5z\"/>","c":["Щиты и корпуса","Щитовые аксессуары","Монтажные изделия","Наконечники и зажимы","Кнопки и переключатели","Предохранители и рубильники","Силовые разъёмы","Арматура СИП"]},{"n":"Умный дом","ph":"ME-15006","i":"<path d=\"M4 11 12 4l8 7v9H4z\"/><path d=\"M9 15a4 4 0 0 1 6 0M12 18h.01\"/>","c":["KNX и умный дом"]},{"n":"Инструмент","ph":"","i":"<path d=\"M4 4v16M4 6h16v5H9v2H4\"/><path d=\"M8 6v2M12 6v2M16 6v2\"/>","c":["Измерительный инструмент"]},{"n":"Дороги и парковки","ph":"TX-045A6D","i":"<path d=\"M10 4h4l4 15H6zM4 20h16M8.5 11h7M7.4 15h9.2\"/>","c":["Дорожное оборудование"]}];
 const svg=i=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${i}</svg>`;
