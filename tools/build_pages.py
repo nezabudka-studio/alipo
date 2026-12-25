@@ -182,7 +182,7 @@ for p in P:
     rows = [('Артикул', p['sku']), ('Бренд', BRAND(p)), ('Коллекция', p.get('col')), ('Материал', p.get('mat')), ('Цвет', p.get('color')),
             ('Поверхность', p.get('surf')), ('Монтаж', p.get('mount')), ('Гарантия', p.get('war')), ('Страна', p.get('country'))] + [tuple(r) for r in p.get('sp', [])]
     spec = ''.join(f'<tr><td>{a}</td><td>{E(b)}</td></tr>' for a, b in rows if b)
-    stock = '' if avail is None else (f'<p class="ok">● В наличии: {p["q"]} {p.get("unit") or "шт"}</p>' if avail else '<p class="no">● Под заказ — срок уточнит менеджер</p>')
+    stock = '' if avail is None else (f'<p class="ok">● В наличии{", осталось мало" if p["q"] <= 3 else ""}</p>' if avail else '<p class="no">● Под заказ — срок уточнит менеджер</p>')
     docs = ''.join(f'<p><a href="{E(u)}" target="_blank" rel="noopener">{t}</a></p>' for u, t in ((p.get('man'),'Руководство по эксплуатации (PDF)'),(p.get('m3d'),'3D-модель'),(p.get('det'),'Детальное описание')) if u)
     gal = (f'<img src="{E(imgs[0])}" alt="{E(p["name"])}" loading="eager">' + ''.join(f'<img src="{E(u)}" alt="{E(p["name"])}, фото {i+2}" loading="lazy" style="max-height:200px;margin-top:10px">' for i, u in enumerate(imgs[1:4]))) if imgs else ''
     price = rub(p['price'])
@@ -348,7 +348,9 @@ for p in P:
     if p.get('d0'): d['desc'] = p['d0']
     if p.get('ph'): d.pop('img', None)
     if BRAND(p): d['br'] = BRAND(p)
+    if p.get('q') is not None: d['q'] = 0 if p['q'] <= 0 else 1 if p['q'] <= 3 else 9  # 0 — под заказ, 1 — мало, 9 — есть; точное число на сайте не показываем
     d['u'] = p['slug']; slim.append(d)
+open(os.path.join(ROOT, 'stock.json'), 'w', encoding='utf-8').write(json.dumps({p['sku']: p['q'] for p in P if p.get('q') is not None}, ensure_ascii=False, separators=(',', ':')))
 ip = os.path.join(ROOT, 'index.html'); ih = open(ip, encoding='utf-8').read()
 ih = re.sub(r'const CATV="[^"]*"', 'const CATV="' + datetime.datetime.now().strftime('%y%m%d%H%M') + '"', ih)
 ih = re.sub(r'https?://alipo\.ru(?=/)', BASE, ih)  # canonical, og и JSON-LD главной — на текущий BASE
@@ -386,7 +388,7 @@ for p in P:
     yml.append(f'<offer id="{E(p["sku"])}" available="{"true" if av else "false"}"><url>{p["url"]}</url><price>{p["price"]}</price>' + (f'<oldprice>{p["old"]}</oldprice>' if p.get('old') else '') +
                f'<currencyId>RUR</currencyId><categoryId>{sid.get((c, s), cid[c])}</categoryId>' + (f'<picture>{E(im)}</picture>' if im else '') +
                f'<name>{E(p["name"])}</name>' + (f'<vendor>{E(b)}</vendor>' if b else '') + f'<vendorCode>{E(p["sku"])}</vendorCode>' + (f'<barcode>{p["bc"]}</barcode>' if p.get('bc') else '') +
-               (f'<description>{E(p["desc"])}</description>' if p.get('desc') else '') + (f'<count>{p["q"]}</count>' if p.get('q') is not None else '') + '</offer>')
+               (f'<description>{E(p["desc"])}</description>' if p.get('desc') else '') + '</offer>')
     if im:
         g.append(f'<item><g:id>{E(p["sku"])}</g:id><g:title>{E(p["name"][:150])}</g:title><g:description>{E(p.get("desc") or p["name"])}</g:description><g:link>{p["url"]}</g:link><g:image_link>{E(im)}</g:image_link>' +
                  f'<g:availability>{"in_stock" if av else "backorder"}</g:availability><g:price>{p["price"]} RUB</g:price><g:condition>new</g:condition>' +

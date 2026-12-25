@@ -144,7 +144,7 @@ const NAME={"KNX и умный дом":"KNX и умный дом","Дорожн�
 const GOF={};GROUPS.forEach(g=>g.c.forEach(c=>GOF[c]=g));
 const ICON=new Proxy({},{get:(_,c)=>GOF[c]?svg(GOF[c].i):svg('<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/>')});
 let P=[];
-const CATV="2612251840";let BY={},cat="home",sub="",shown=48,cart={};
+const CATV="2612251900";let BY={},cat="home",sub="",shown=48,cart={};
 try{cart=JSON.parse(localStorage.getItem("alipo_cart2")||"{}")}catch(e){}
 const rub=n=>{n=Math.round(n*100)/100;return n.toLocaleString("ru-RU",Number.isInteger(n)?{}:{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽"},esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function index(){BY={};P.forEach(p=>{p.unit=p.unit||"шт";BY[p.sku]=p});if(P.length)Object.keys(cart).forEach(k=>{if(!BY[k])delete cart[k]})}
@@ -199,15 +199,17 @@ function openP(k){const p=BY[k],row=(a,b)=>b?`<tr><td>${a}</td><td>${esc(b)}</td
  ${p.u?`<div class="docs"><a href="/p/${esc(p.u)}/">Все характеристики, инструкции и документы →</a></div>`:""}
  <button class="primary" onclick="add('${p.sku}');closeP()">В корзину</button>`;pm.classList.add("open");ymEc("detail",[ecP(k)])}
 function closeP(){pm.classList.remove("open")}
-function av(p,full){if(p.q==null)return"";return p.q>0?`<div class="av ok">● В наличии${full?": "+p.q+" "+p.unit+(p.unit=="м"?"":"."):p.q<=3?" (мало)":""}</div>`:`<div class="av no">● Под заказ — срок уточнит менеджер</div>`}
+function av(p,full){if(p.q==null)return"";return p.q>0?`<div class="av ok">● В наличии${p.q<=3?", осталось мало":""}</div>`:`<div class="av no">● Под заказ — срок уточнит менеджер</div>`}
+let STK=null;/* точные остатки: только для подсказки в корзине и письма владельцу, на странице не показываем */
+const stk=()=>STK?Promise.resolve():fetch("/stock.json?v="+CATV).then(r=>r.json()).then(j=>{STK=j}).catch(()=>{});
 function step(p){return 1}
 const ecP=(k,q=1)=>{const p=BY[k],c=x=>String(x).replace(/\//g,"-");return{id:p.sku,name:p.name,price:p.price,brand:p.br||"",category:c(p.cat)+(p.sub&&p.sub!==p.cat?"/"+c(p.sub):""),quantity:q}};
 function add(k){ymGoal("cart_add");ymEc("add",[ecP(k,step(BY[k]))]);cart[k]=(cart[k]||0)+step(BY[k]);save();upd();toast("Добавлено: "+BY[k].name)}
 function chg(k,d){ymEc(d>0?"add":"remove",[ecP(k,step(BY[k]))]);cart[k]=(cart[k]||0)+d*step(BY[k]);if(cart[k]<=0)delete cart[k];save();upd();drawLines()}
 function sum(){return Object.entries(cart).reduce((s,[k,q])=>s+(BY[k]?BY[k].price*q:0),0)}
 function upd(){cc.textContent=Object.keys(cart).length;cs.textContent=rub(sum())}
-function drawLines(){const e=Object.entries(cart).filter(([k])=>BY[k]);lines.innerHTML=e.length?e.map(([k,q])=>`<div class="row"><div class="n">${esc(BY[k].name)}<br><small>${rub(BY[k].price)} / ${BY[k].unit}</small></div><div class="qty"><button onclick="chg('${k}',-1)">−</button>${q} ${BY[k].unit}<button onclick="chg('${k}',1)">+</button></div></div>`).join(""):"<p>Корзина пуста</p>";tot.textContent=e.length?"Итого: "+rub(sum()):"";order.style.display=e.length?"block":"none"}
-function openCart(){drawLines();drawer.classList.add("open")}function closeCart(){drawer.classList.remove("open")}
+function drawLines(){const e=Object.entries(cart).filter(([k])=>BY[k]);lines.innerHTML=e.length?e.map(([k,q])=>`<div class="row"><div class="n">${esc(BY[k].name)}<br><small>${rub(BY[k].price)} / ${BY[k].unit}</small>${STK&&STK[k]>0&&q>STK[k]?`<br><small style="color:#9a5b00">На складе меньше, чем вы выбрали. Срок уточнит менеджер.</small>`:""}</div><div class="qty"><button onclick="chg('${k}',-1)">−</button>${q} ${BY[k].unit}<button onclick="chg('${k}',1)">+</button></div></div>`).join(""):"<p>Корзина пуста</p>";tot.textContent=e.length?"Итого: "+rub(sum()):"";order.style.display=e.length?"block":"none"}
+function openCart(){drawLines();if(!STK)stk().then(drawLines);drawer.classList.add("open")}function closeCart(){drawer.classList.remove("open")}
 function toast(t){const el=document.getElementById("toast");el.textContent=t;el.style.display="block";clearTimeout(el._t);el._t=setTimeout(()=>el.style.display="none",1600)}
 const LBL={type:"Покупатель",name:"Имя / организация",phone:"Телефон",email:"E-mail",delivery:"Доставка",address:"Адрес доставки",pay:"Оплата",comment:"Комментарий"};
 const ORDER_URL="https://formsubmit.co/ajax/"+ORDER_EMAIL;
@@ -215,7 +217,7 @@ const SB="https://ucefqsigbgfuyxumoqzm.supabase.co",SBK="sb_publishable_n_jEOwCO
 const sbPost=(path,body)=>fetch(SB+"/rest/v1/"+path,{method:"POST",headers:{apikey:SBK,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(body)});
 function submitOrder(ev){ev.preventDefault();const f=new FormData(order),btn=order.querySelector(".primary");
  const d=new Date(),no="A"+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+String(Date.now()).slice(-4);
- const lines=Object.entries(cart).map(([k,q])=>({sku:k,name:BY[k].name,qty:q,unit:BY[k].unit,price:BY[k].price,stock:BY[k].q??null}));
+ const lines=Object.entries(cart).map(([k,q])=>({sku:k,name:BY[k].name,qty:q,unit:BY[k].unit,price:BY[k].price,stock:STK?STK[k]??null:BY[k].q===0?0:null}));
  const items=lines.map((l,i)=>`${i+1}. ${l.sku} — ${l.name}\n   ${l.qty} ${l.unit} × ${rub(l.price)} = ${rub(l.price*l.qty)}${l.stock!=null?(l.stock>0?` (на складе: ${l.stock})`:" (под заказ)"):""}`).join("\n");
  const cust={};for(const [k,v] of f.entries())if(LBL[k])cust[LBL[k]]=v||"—";
  const total=sum();
