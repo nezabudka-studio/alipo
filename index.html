@@ -214,22 +214,31 @@ function toast(t){const el=document.getElementById("toast");el.textContent=t;el.
 const LBL={type:"Покупатель",name:"Имя / организация",phone:"Телефон",email:"E-mail",delivery:"Доставка",address:"Адрес доставки",pay:"Оплата",comment:"Комментарий"};
 const ORDER_URL="https://formsubmit.co/ajax/"+ORDER_EMAIL;
 const SB="https://ucefqsigbgfuyxumoqzm.supabase.co",SBK="sb_publishable_n_jEOwCOyAB9h5lOgCtJzw_gyKL7oBj";
-const sbPost=(path,body)=>fetch(SB+"/rest/v1/"+path,{method:"POST",headers:{apikey:SBK,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(body)});
+const GW="https://d5dkml09859rpmg2o2tj.sive1a5y.apigw.yandexcloud.net";/* российский посредник (Yandex API Gateway) к той же базе: прямой путь у части провайдеров зависает */
+const tf=(u,o,ms)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);return fetch(u,Object.assign({signal:c.signal},o)).finally(()=>clearTimeout(t))};
+const sbTry=(base,path,body,ms)=>tf(base+"/rest/v1/"+path,{method:"POST",headers:{apikey:SBK,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(body)},ms);
+/* 409 = заказ с этой меткой (cid) уже записан прошлой попыткой */
+async function sbOrder(body){for(const [b,ms] of [[GW,10000],[SB,7000],[GW,10000]])try{const r=await sbTry(b,"orders",body,ms);if(r.ok||r.status==409)return}catch(e){}throw 0}
+const uid=()=>crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(+c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>+c/4).toString(16));
+let OTRY={};/* тот же заказ, нажатый повторно, уходит с той же меткой и номером */
 function submitOrder(ev){ev.preventDefault();const f=new FormData(order),btn=order.querySelector(".primary");
- const d=new Date(),no="A"+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+String(Date.now()).slice(-4);
+ const d=new Date(),no0="A"+String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+String(Date.now()).slice(-4);
  const lines=Object.entries(cart).map(([k,q])=>({sku:k,name:BY[k].name,qty:q,unit:BY[k].unit,price:BY[k].price,stock:STK?STK[k]??null:BY[k].q===0?0:null}));
  const items=lines.map((l,i)=>`${i+1}. ${l.sku} — ${l.name}\n   ${l.qty} ${l.unit} × ${rub(l.price)} = ${rub(l.price*l.qty)}${l.stock!=null?(l.stock>0?` (на складе: ${l.stock})`:" (под заказ)"):""}`).join("\n");
  const cust={};for(const [k,v] of f.entries())if(LBL[k])cust[LBL[k]]=v||"—";
- const total=sum();
- const done=()=>{ymGoal("order");ymEc("purchase",lines.map(l=>ecP(l.sku,l.qty)),{id:no,revenue:total});if(PAY_URL&&String(f.get("pay")).includes("онлайн"))setTimeout(()=>location.href=PAY_URL,1500);
+ const total=sum(),okey=JSON.stringify([cust,lines]);if(OTRY.k!==okey)OTRY={k:okey,id:uid(),no:no0};const no=OTRY.no;
+ const done=()=>{OTRY={};ymGoal("order");ymEc("purchase",lines.map(l=>ecP(l.sku,l.qty)),{id:no,revenue:total});if(PAY_URL&&String(f.get("pay")).includes("онлайн"))setTimeout(()=>location.href=PAY_URL,1500);
    cart={};save();upd();order.reset();closeCart();
    pbody.innerHTML=`<h2>Заказ ${no} принят</h2><p>Спасибо! Подтверждение придёт на <span class="ym-hide-content">${esc(f.get("email"))}</span>. Менеджер свяжется с вами, подтвердит наличие и сроки и пришлёт ссылку на оплату или счёт.</p><button class="primary" onclick="closeP()">Хорошо</button>`;pm.classList.add("open")};
- const fallback=()=>fetch(ORDER_URL,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(Object.assign({"_subject":`Заказ ${no} с сайта alipo.ru — ${rub(total)}`,"_template":"box","_captcha":"false","_replyto":f.get("email"),"Номер заказа":no,"Товары":items,"Итого":rub(total)},cust))}).then(r=>r.json()).then(j=>{if(!(j.success===true||j.success==="true"))throw 0});
+ const fallback=()=>tf(ORDER_URL,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(Object.assign({"_subject":`Заказ ${no} с сайта alipo.ru — ${rub(total)}`,"_template":"box","_captcha":"false","_replyto":f.get("email"),"Номер заказа":no,"Товары":items,"Итого":rub(total)},cust))},8000).then(r=>r.json()).then(j=>{if(!(j.success===true||j.success==="true"))throw 0});
  btn.disabled=true;btn.textContent="Отправляем…";
- sbPost("orders",{order_no:no,total,items_text:items,customer:cust,items:lines}).then(r=>{if(!r.ok)throw 0}).catch(fallback).then(done)
- .catch(()=>{pbody.innerHTML=`<h2>Заказ не отправлен</h2><p>Не удалось связаться с сервером. Корзина сохранена — попробуйте ещё раз через минуту или напишите на <b>${ORDER_EMAIL}</b>.</p><button class="primary" onclick="closeP()">Понятно</button>`;pm.classList.add("open")})
- .finally(()=>{btn.disabled=false;btn.textContent="Оформить заказ"});return false}
-try{if(!sessionStorage.getItem("alipo_ping")){sessionStorage.setItem("alipo_ping",1);sbPost("rpc/ping",{}).catch(()=>{})}}catch(e){}
+ const slow=setTimeout(()=>btn.textContent="Ещё отправляем, не закрывайте страницу…",6000);
+ sbOrder({cid:OTRY.id,order_no:no,total,items_text:"",customer:cust,items:lines}).catch(fallback).then(done)
+ .catch(()=>{const txt=`Заказ ${no} с сайта alipo.ru\n\n${items.replace(/ \(на складе: \d+\)/g,"")}\n\nИтого: ${rub(total)}\n\n${Object.entries(cust).map(([k,v])=>k+": "+v).join("\n")}`;
+   pbody.innerHTML=`<h2>Заказ не отправлен</h2><p>Не удалось связаться с сервером. Корзина сохранена: попробуйте ещё раз через минуту.</p><p>Или скопируйте заказ и пришлите его на <a href="mailto:${ORDER_EMAIL}">${ORDER_EMAIL}</a>. Можно и позвонить: <a href="tel:+79771253759">+7 977 125-37-59</a>.</p><button class="primary" id="cpo">Скопировать заказ</button><textarea id="cpt" class="ym-disable-keys" readonly aria-label="Текст заказа" style="width:100%;height:150px;margin-top:12px;font:14px/1.4 inherit"></textarea>`;
+   cpt.value=txt;cpo.onclick=()=>{const ok=()=>{cpo.textContent="Скопировано"},old=()=>{cpt.select();if(document.execCommand("copy"))ok()};navigator.clipboard?navigator.clipboard.writeText(txt).then(ok,old):old()};pm.classList.add("open")})
+ .finally(()=>{clearTimeout(slow);btn.disabled=false;btn.textContent="Оформить заказ"});return false}
+try{if(!sessionStorage.getItem("alipo_ping")){sessionStorage.setItem("alipo_ping",1);sbTry(SB,"rpc/ping",{},15000).catch(()=>{})}}catch(e){}
 document.getElementById("q").oninput=()=>{shown=48;render()};sort.onchange=render;instock.onchange=()=>{shown=48;render()};subsel.onchange=()=>{sub=subsel.value;brsel.value="";shown=48;render()};brsel.onchange=pmin.oninput=pmax.oninput=()=>{shown=48;render()};more.onclick=()=>{if(cat=="home"&&!document.getElementById("q").value.trim())return setCat("@new");shown+=48;render()};catbtn.onclick=()=>catbtn.setAttribute("aria-expanded",cats.classList.toggle("open"));
 index();renderCats();render();upd();
 fetch("cat.json?v="+CATV).then(r=>r.json()).catch(()=>[]).then(a=>{P=a;index();renderCats();render();upd();if(location.hash=="#cart")openCart();if(location.hash.startsWith("#k="))route();if(location.hash.startsWith("#q=")){const qi=document.getElementById("q");qi.value=decodeURIComponent(location.hash.slice(3));qi.dispatchEvent(new Event("input"))}});

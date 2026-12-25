@@ -7,7 +7,8 @@ button:focus-visible{outline:3px solid #FFB800;outline-offset:2px}.ok{background
 <body><a href="/"><img src="/logo.svg" alt="ALIPO" height="40"></a><main id="m" aria-live="polite"><p>Загружаем заказ…</p></main>
 <script>
 const SB="https://ucefqsigbgfuyxumoqzm.supabase.co",K="sb_publishable_n_jEOwCOyAB9h5lOgCtJzw_gyKL7oBj",m=document.getElementById("m");
-const rpc=(f,b)=>fetch(SB+"/rest/v1/rpc/"+f,{method:"POST",headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify(b)}).then(r=>{if(!r.ok)throw 0;return r.json()});
+const GW="https://d5dkml09859rpmg2o2tj.sive1a5y.apigw.yandexcloud.net";/* посредник в России, запасной путь — напрямую; все функции безопасно повторять */
+const rpc=async(f,b)=>{for(const [u,ms] of [[GW,10000],[SB,8000],[GW,10000]]){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u+"/rest/v1/rpc/"+f,{method:"POST",signal:c.signal,headers:{apikey:K,"Content-Type":"application/json"},body:JSON.stringify(b)});if(r.ok)return await r.json()}catch(e){}finally{clearTimeout(t)}}throw 0};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const rub=n=>Number(n).toLocaleString("ru-RU")+" ₽",day=d=>new Date(d+"T12:00:00").toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"});
 const bad=()=>m.innerHTML='<h1>Заказ не найден</h1><p>Откройте ссылку из письма целиком. Если не получается, напишите на <a href="mailto:info@alipo.ru">info@alipo.ru</a>.</p>';
