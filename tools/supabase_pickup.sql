@@ -21,12 +21,12 @@ begin
   select string_agg(key||': '||value, E'\n') into cust_txt from jsonb_each_text(new.customer);
   begin pick := public.pickup_text(new.items); exception when others then pick := null; end;
   perform public.send_mail('arisplus.rus@gmail.com','Заказ '||new.order_no||' с сайта alipo.ru — '||sum_txt,
-    '<h2>Заказ '||public.h(new.order_no)||' — '||sum_txt||'</h2>'||pre||public.h(new.items_text)||E'\n\nИтого: '||sum_txt||E'\n\n'||public.h(cust_txt)||coalesce(E'\n\nГде забирать товар:\n'||nullif(public.h(pick),''),'')||
+    '<h2>Заказ '||public.h(new.order_no)||' — '||sum_txt||'</h2>'||pre||public.h(public.items_fmt(new.items,new.items_text,true))||E'\n\nИтого: '||sum_txt||E'\n\n'||public.h(cust_txt)||coalesce(E'\n\nГде забирать товар:\n'||nullif(public.h(pick),''),'')||
     '</pre><p><a href="'||adm||'">Отметить оплату</a> — нажмите, когда деньги поступят. Покупатель получит письмо с выбором времени доставки. Ссылка служебная, не пересылайте её.</p>',coalesce(email,'arisplus.rus@gmail.com'));
   perform public.send_mail(email,'Ваш заказ '||new.order_no||' на alipo.ru принят',
     '<p>Здравствуйте!</p><p>Мы получили ваш заказ <b>'||public.h(new.order_no)||'</b> на сумму <b>'||sum_txt||'</b>. Менеджер свяжется с вами, подтвердит наличие и пришлёт ссылку на оплату или счёт.</p>'||
     case when public.is_courier(new.customer) then '<p>После оплаты пришлём ссылку, по которой вы выберете день и время доставки.</p>' else '' end||
-    pre||public.h(regexp_replace(new.items_text,' \(на складе: \d+\)','','g'))||'</pre><p>ALIPO · alipo.ru · info@alipo.ru</p>','info@alipo.ru');
-  perform public.send_tg('🛒 Заказ '||new.order_no||' — '||sum_txt||E'\n\n'||left(new.items_text,2800)||E'\n\n'||left(coalesce(cust_txt,''),800)||coalesce(E'\n\nГде забирать товар:\n'||left(pick,600),'')||E'\n\nОтметить оплату: '||adm);
+    pre||public.h(public.items_fmt(new.items,new.items_text,false))||'</pre><p>ALIPO · alipo.ru · info@alipo.ru</p>','info@alipo.ru');
+  perform public.send_tg('🛒 Заказ '||new.order_no||' — '||sum_txt||E'\n\n'||left(public.items_fmt(new.items,new.items_text,true),2800)||E'\n\n'||left(coalesce(cust_txt,''),800)||coalesce(E'\n\nГде забирать товар:\n'||left(pick,600),'')||E'\n\nОтметить оплату: '||adm);
   return new;
 end $$;
