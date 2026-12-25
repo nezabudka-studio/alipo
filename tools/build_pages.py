@@ -139,11 +139,18 @@ def crumbs(items):
     ld = {'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':i+1,'name':n,'item':BASE+u} for i,(n,u) in enumerate(items)]}
     return '<nav class="bc">' + ' › '.join(f'<a href="{u}">{E(n)}</a>' for n,u in items[:-1]) + f' › {E(items[-1][0])}</nav>', ld
 
+# lastmod в sitemap: новая дата только у страниц, чьё содержимое изменилось
+_sm = os.path.join(ROOT, 'sitemap.xml'); LM = dict(re.findall(r'<loc>([^<]+)</loc><lastmod>([^<]+)', open(_sm, encoding='utf-8').read())) if os.path.exists(_sm) else {}
+WAS = {}; CHG = set()
+for d in ('p','c','podborki','stati'):
+    for a, _, fs in os.walk(os.path.join(ROOT, d)):
+        if 'index.html' in fs: WAS[os.path.relpath(a, ROOT).replace(os.sep, '/')] = hash(open(os.path.join(a, 'index.html'), encoding='utf-8').read())
 for d in ('p','c','podborki','stati'):
     shutil.rmtree(os.path.join(ROOT, d), ignore_errors=True)
 def write(rel, text):
     path = os.path.join(ROOT, rel, 'index.html'); os.makedirs(os.path.dirname(path), exist_ok=True)
     open(path, 'w', encoding='utf-8').write(text)
+    if WAS.get(rel) != hash(text): CHG.add(f'{BASE}/{rel}/')
 
 urls = [(BASE + '/', '1.0')]
 cslug = {c: slug(c) for c in cats}; sslug = {}
@@ -349,7 +356,7 @@ ih = re.sub(r'const GROUPS=.*', lambda m: 'const GROUPS=' + json.dumps([{k: v fo
 open(os.path.join(ROOT, 'cat.json'), 'w', encoding='utf-8').write(json.dumps(slim, ensure_ascii=False, separators=(',', ':')))
 for f in ('dostavka.html', 'offer.html', 'privacy.html', 'about.html'): urls.append((BASE + '/' + f, '0.3'))
 open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    ''.join(f'<url><loc>{E(u)}</loc><lastmod>{TODAY}</lastmod><priority>{pr}</priority></url>\n' for u, pr in urls) + '</urlset>\n')
+    ''.join(f'<url><loc>{E(u)}</loc><lastmod>{TODAY if u in CHG or u == BASE + '/' else LM.get(E(u), TODAY)}</lastmod><priority>{pr}</priority></url>\n' for u, pr in urls) + '</urlset>\n')
 open(os.path.join(ROOT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nDisallow: /tools/\n\nSitemap: {BASE}/sitemap.xml\n')
 
 # каталог-ссылки для главной (видимы поисковикам без JS)
