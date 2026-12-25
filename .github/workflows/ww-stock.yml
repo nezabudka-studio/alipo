@@ -1,10 +1,14 @@
-# Каждый день в 07:17 по Москве: остатки W&W -> ww.json -> пересборка страниц и фидов -> публикация.
+# Каждый день в 07:17 по Москве: остатки и цены W&W -> ww.json -> пересборка страниц и фидов -> публикация.
 name: W&W stock
 on:
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
     inputs:
+      mass:
+        description: 'Разрешить массовую смену цен больше чем на 30%'
+        type: boolean
+        default: false
       rebuild:
         description: 'Пересобрать сайт, даже если остатки не изменились'
         type: boolean
@@ -32,7 +36,7 @@ jobs:
         with:
           python-version: '3.13'
       - id: stock
-        run: python tools/ww_stock.py
+        run: python tools/ww_stock.py ${{ inputs.mass && '--mass' || '' }}
       - if: steps.stock.outputs.changed != '0' || inputs.rebuild
         run: python tools/build_pages.py https://alipo.ru
       - if: steps.stock.outputs.changed != '0' || inputs.rebuild
@@ -40,6 +44,13 @@ jobs:
           git config user.name nezabudka-studio
           git config user.email nezabudka.corp@gmail.com
           git add -A
-          git commit -q -m "W&W stock $(date +%d.%m.%Y)"
+          git commit -q -m "W&W stock and prices $(date +%d.%m.%Y)"
           git push || (git pull --rebase && git push)
           gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages build request skipped"
+      - name: Цены, которые нужно проверить
+        if: steps.stock.outputs.held != ''
+        env:
+          HELD: ${{ steps.stock.outputs.held }}
+        run: |
+          echo "::error::Цена изменилась больше чем вдвое, на сайте оставлена прежняя: $HELD"
+          exit 1
