@@ -3,7 +3,8 @@
 #   затем python tools/build_pages.py https://alipo.ru
 # Код выхода 0 — всё хорошо (строка changed=N), 1 — файл подозрительный, остатки не тронуты.
 # Цена = РРЦ из файла (решение владельца 25.12.2026). У товара со скидкой (old) меняется старая цена, а размер скидки сохраняется.
-# Скачок цены больше чем вдвое не применяется: такие товары выводятся в held, и последний шаг workflow шлёт ошибку на почту.
+# Цена изменилась больше чем вдвое — применяется, но попадает в big; в 5 раз и больше (лишняя или потерянная цифра) — не применяется, попадает в held.
+# Если есть big или held, последний шаг workflow завершается ошибкой, чтобы GitHub прислал письмо. Остальное к этому моменту уже опубликовано.
 # Товара нет в файле = «Под заказ» (q=0), так же делает build_ww.py.
 import csv, json, os, sys, time, urllib.request, email.utils
 URL = 'https://wonzonwoghand.ru/upload/ww.csv'
@@ -31,13 +32,15 @@ S = {r[1].strip(): (max(0, int(float(r[3] or 0))), float(r[4] or 0)) for r in R[
 f = os.path.join(ROOT, 'ww.json'); W = json.load(open(f, encoding='utf-8'))
 was = sum((p.get('q') or 0) > 0 for p in W); now = sum(S.get(p['sku'], (0,))[0] > 0 for p in W)
 if now < was * 0.7: stop(f'в наличии было {was}, стало бы {now}: похоже на неполный файл')
-ch = 0; pc = []; held = []; kf = []
+ch = 0; pc = []; held = []; big = []; kf = []
 for p in W:
     q = S.get(p['sku'], (0,))[0]
     if p.get('q') != q: p['q'] = q; ch += 1
     rrp = round(S.get(p['sku'], (0, 0))[1]); base = p.get('old') or p['price']
     if rrp <= 0 or rrp == base: continue  # нет в файле — цена прежняя
-    if not 0.5 <= rrp / base <= 2: held.append(f"{p['sku']} {base} -> {rrp}"); continue
+    k = rrp / base; note = f"{p['sku']} {base} -> {rrp}"
+    if k >= 5 or k <= 0.2: held.append(note); continue
+    if k > 2 or k < 0.5: big.append(note)
     was_p = p['price']; kf.append(abs(rrp / base - 1))
     if p.get('old'): p['price'] = round(rrp * p['price'] / p['old']); p['old'] = rrp
     else: p['price'] = rrp
@@ -48,6 +51,7 @@ if ch: open(f, 'w', encoding='utf-8', newline='\n').write(json.dumps(W, ensure_a
 A = {p['sku']: p for p in W}
 print('нет на сайте:', ', '.join(k for k in S if k not in A) or '-')
 print('цены изменены:', len(pc), '; '.join(pc) or '-')
+print('изменились больше чем вдвое, применены:', '; '.join(big) or '-')
 print('НЕ применены, проверить:', '; '.join(held) or '-')
 print(f'в наличии {was} -> {now} из {len(W)}'); print(f'changed={ch}')
-if os.environ.get('GITHUB_OUTPUT'): open(os.environ['GITHUB_OUTPUT'], 'a').write(f'changed={ch}\nheld={"; ".join(held)}\n')
+if os.environ.get('GITHUB_OUTPUT'): open(os.environ['GITHUB_OUTPUT'], 'a').write(f'changed={ch}\nheld={"; ".join(held)}\nbig={"; ".join(big)}\n')

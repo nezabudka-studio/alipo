@@ -48,9 +48,11 @@ jobs:
           git push || (git pull --rebase && git push)
           gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages build request skipped"
       - name: Цены, которые нужно проверить
-        if: steps.stock.outputs.held != ''
+        if: steps.stock.outputs.held != '' || steps.stock.outputs.big != ''
         env:
           HELD: ${{ steps.stock.outputs.held }}
+          BIG: ${{ steps.stock.outputs.big }}
         run: |
-          echo "::error::Цена изменилась больше чем вдвое, на сайте оставлена прежняя: $HELD"
+          if [ -n "$BIG" ]; then echo "::error::Цена изменилась больше чем вдвое, новая цена уже на сайте: $BIG"; fi
+          if [ -n "$HELD" ]; then echo "::error::Цена изменилась в 5 раз или больше, на сайте оставлена прежняя: $HELD"; fi
           exit 1
