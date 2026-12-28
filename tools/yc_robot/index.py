@@ -47,7 +47,7 @@ def main(mode, tok):
         if sha(d) != v: raise RuntimeError('GitHub отдал не ту версию ' + k)  # кеш GitHub до 5 минут: повторим в следующий раз
         p = os.path.join(W, k); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'wb').write(d)
     for k in gone: os.remove(os.path.join(W, k))
-    print('с GitHub:', list(new)[:20], 'удалено:', gone[:20]); ch = bool(new or gone)
+    print('с GitHub:', list(new)[:20], 'удалено:', gone[:20]); ch = bool(new or gone) or mode == 'build'  # build — пересобрать без изменений
     if mode == 'stock':
         c, out = run(['tools/ww_stock.py'])
         g = lambda t: next((l[len(t) + 1:] for l in out.splitlines() if l.startswith(t)), '').strip().removeprefix('-') if not any(l == t + ' -' for l in out.splitlines()) else ''
