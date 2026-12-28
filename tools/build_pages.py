@@ -148,13 +148,21 @@ def crumbs(items):
 
 # lastmod в sitemap: новая дата только у страниц, чьё содержимое изменилось
 _sm = os.path.join(ROOT, 'sitemap.xml'); LM = dict(re.findall(r'<loc>([^<]+)</loc><lastmod>([^<]+)', open(_sm, encoding='utf-8').read())) if os.path.exists(_sm) else {}
-WAS = {}; CHG = set()
-for d in ('p','c','podborki','stati'):
-    for a, _, fs in os.walk(os.path.join(ROOT, d)):
-        if 'index.html' in fs: WAS[os.path.relpath(a, ROOT).replace(os.sep, '/')] = hash(open(os.path.join(a, 'index.html'), encoding='utf-8').read())
-for d in ('p','c','podborki','stati'):
-    shutil.rmtree(os.path.join(ROOT, d), ignore_errors=True)
+WAS = {}; CHG = set(); OUT = None
+if os.environ.get('PAGES_OUT'):  # сразу в хранилище Яндекса
+    import yc_out as OUT; OUT.start()
+else:
+    for d in ('p','c','podborki','stati'):
+        for a, _, fs in os.walk(os.path.join(ROOT, d)):
+            if 'index.html' in fs: WAS[os.path.relpath(a, ROOT).replace(os.sep, '/')] = hash(open(os.path.join(a, 'index.html'), encoding='utf-8').read())
+    for d in ('p','c','podborki','stati'):
+        shutil.rmtree(os.path.join(ROOT, d), ignore_errors=True)
+MADE = set()
 def write(rel, text):
+    MADE.add(rel)
+    if OUT:
+        if OUT.write(rel, text): CHG.add(f'{BASE}/{rel}/')
+        return
     path = os.path.join(ROOT, rel, 'index.html'); os.makedirs(os.path.dirname(path), exist_ok=True)
     open(path, 'w', encoding='utf-8').write(text)
     if WAS.get(rel) != hash(text): CHG.add(f'{BASE}/{rel}/')
@@ -364,12 +372,13 @@ for (c, s), olds in OLD.items():
     to = f"{BASE}/c/{sslug[(c, s)]}/"
     for o in olds:
         rel = f'c/{cslug[c]}/{slug(o)}'
-        if os.path.exists(os.path.join(ROOT, rel, 'index.html')): continue
+        if rel in MADE: continue
         write(rel, f'<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>{E(s)} | ALIPO</title><link rel="canonical" href="{to}"><meta http-equiv="refresh" content="0; url={to}"></head><body><p>Подраздел переехал: <a href="{to}">{E(s)}</a></p></body></html>'); nr += 1
 for p in DUP:
     q = next(x for x in P if x['sku'] == p['sku']); to = f"{BASE}/p/{q['slug']}/"
     write(f"p/{q['slug']}-2", f'<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>{E(q["name"])} | ALIPO</title><link rel="canonical" href="{to}"><meta http-equiv="refresh" content="0; url={to}"></head><body><a href="{to}">{E(q["name"])}</a></body></html>')
 print('redirects', nr)
+if OUT: OUT.finish()
 
 # облегчённый каталог для главной: один файл без ссылок на документы (они на /p/)
 DROP = {'dk', 'rs', 'pb', 'd0', 'u0', 'tn', 'sp', 'bc', 'br', 'man', 'm3d', 'det', 'src', 'art', 'url'}

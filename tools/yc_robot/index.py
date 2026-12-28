@@ -3,8 +3,8 @@
 #   sync  — каждые 30 минут: если на GitHub изменились исходники (статьи, код, прайсы), взять их, собрать и выложить.
 # Рабочая копия сайта без фото — state.zip в закрытом бакете alipo-robot. Отчёт — https://alipo.ru/robot/status.json, его проверяет GitHub.
 import hashlib, io, json, os, re, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
-SRC = 'alipo-robot'; S3 = os.environ.get('S3_HOST', 'https://storage.yandexcloud.net'); GH = os.environ.get('GH_API', 'https://api.github.com'); RAW = os.environ.get('GH_RAW', 'https://raw.githubusercontent.com'); REPO = 'nezabudka-studio/alipo'; W = '/tmp/w'
-SELF = ('cat.json', 'stock.json', 'sitemap.xml', 'yml.xml', 'google.xml', 'robots.txt')  # робот собирает их сам
+SRC = 'alipo-robot'; S3 = os.environ.get('S3_HOST', 'https://storage.yandexcloud.net'); GH = os.environ.get('GH_API', 'https://api.github.com'); RAW = os.environ.get('GH_RAW', 'https://raw.githubusercontent.com'); REPO = 'nezabudka-studio/alipo'; REF = os.environ.get('GH_REF', 'main'); W = '/tmp/w'
+SELF = ('cat.json', 'stock.json', 'meta.json', 'search.db.gz', 'sitemap.xml', 'yml.xml', 'google.xml', 'robots.txt')  # робот собирает их сам
 GEN = ('p/', 'c/', 'podborki/', 'stati/', 'img/', 'tools/me/', 'tools/yc_robot/')  # собираются роботом или ему не нужны
 def http(url, method='GET', data=None, h=None, tries=4):
     for i in range(tries):
@@ -20,7 +20,7 @@ def s3(method, bucket, key, tok, data=None, **h):
 def github(seen):
     """Исходники, которые изменились на GitHub с прошлого раза: {путь: sha}."""
     J = lambda u: json.loads(http(f'{GH}/repos/{REPO}/git/trees/{u}', tries=2))
-    root = J('main'); now = {}
+    root = J(REF); now = {}
     for t in root['tree']:
         if t['type'] == 'blob': now[t['path']] = t['sha']
         elif t['path'] == 'tools':
@@ -43,7 +43,7 @@ def main(mode, tok):
     have = lambda k: os.path.exists(os.path.join(W, k)) and sha(open(os.path.join(W, k), 'rb').read())
     new = {k: v for k, v in new.items() if have(k) != v}; gone = [k for k in gone if have(k)]  # копия, которую GitHub забрал у робота, пересборки не требует
     for k, v in new.items():
-        d = http(f'{RAW}/{REPO}/main/{urllib.parse.quote(k)}')
+        d = http(f'{RAW}/{REPO}/{REF}/{urllib.parse.quote(k)}')
         if sha(d) != v: raise RuntimeError('GitHub отдал не ту версию ' + k)  # кеш GitHub до 5 минут: повторим в следующий раз
         p = os.path.join(W, k); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'wb').write(d)
     for k in gone: os.remove(os.path.join(W, k))
@@ -56,9 +56,9 @@ def main(mode, tok):
         if c: st['error'] = 'W&W: ' + (re.search('СТОП: (.*)', out) or [0, out[-300:]])[1]
         ch = ch or st['changed'] > 0
     if ch:
-        c, out = run(['tools/build_pages.py', 'https://alipo.ru'])
+        c, out = run(['tools/build_pages.py', 'https://alipo.ru'], {'YC_TOKEN': tok, 'PAGES_OUT': 'alipo.ru'})  # страницы сразу в хранилище: на диск функции не помещаются
         if c: raise RuntimeError('сборка: ' + out[-400:])
-        c, out = run(['tools/yc_deploy.py', '--delete'], {'YC_TOKEN': tok})
+        c, out = run(['tools/yc_deploy.py', '--delete'], {'YC_TOKEN': tok, 'PAGES_OUT': 'alipo.ru'})
         if c: raise RuntimeError('выкладка: ' + out[-400:])
         b = io.BytesIO()
         with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:

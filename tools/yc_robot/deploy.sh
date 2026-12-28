@@ -2,7 +2,7 @@
 # Разворачивает робота в Yandex Cloud. Запускать в Cloud Shell: bash /tmp/a/tools/yc_robot/deploy.sh [init]
 #   без init — только новая версия кода; init — ещё аккаунт, бакет, рабочая копия сайта и таймеры (существующее не пересоздаётся)
 set -e
-D=$(cd "$(dirname "$0")" && pwd); F=b1gj9u0np58fuq40mff5; N=alipo-robot
+D=$(cd "$(dirname "$0")" && pwd); F=b1gj9u0np58fuq40mff5; N=alipo-robot; REF=${GH_REF:-main}
 if [ "$1" = init ]; then
   yc iam service-account get $N >/dev/null 2>&1 || yc iam service-account create $N --description "Робот магазина: пишет файлы сайта в хранилище" >/dev/null
   SA=$(yc iam service-account get $N --format json | jq -r .id)
@@ -10,8 +10,8 @@ if [ "$1" = init ]; then
   yc storage bucket get $N >/dev/null 2>&1 || yc storage bucket create --name $N --max-size 1073741824 >/dev/null
   yc serverless function get $N >/dev/null 2>&1 || yc serverless function create $N --description "Цены W&W, сборка и выкладка alipo.ru" >/dev/null
   yc serverless function add-access-binding $N --role functions.functionInvoker --subject serviceAccount:$SA >/dev/null
-  rm -rf /tmp/rs /tmp/state.zip; git clone -q --depth 1 --filter=blob:none --no-checkout https://github.com/nezabudka-studio/alipo /tmp/rs
-  cd /tmp/rs; git sparse-checkout set --no-cone '/*' '!/img/' '!/.github/'; git checkout -q main
+  rm -rf /tmp/rs /tmp/state.zip; git clone -q --depth 1 --filter=blob:none --no-checkout -b $REF https://github.com/nezabudka-studio/alipo /tmp/rs
+  cd /tmp/rs; git sparse-checkout set --no-cone '/*' '!/img/' '!/.github/' '!/p/' '!/c/' '!/podborki/' '!/stati/'; git checkout -q $REF
   YC_TOKEN=$(yc iam create-token) PYTHONPATH=$D python3 - <<'P'
 import json, os, subprocess, sys, zipfile
 sys.dont_write_bytecode = True
@@ -31,7 +31,7 @@ P
 fi
 SA=$(yc iam service-account get $N --format json | jq -r .id)
 rm -rf /tmp/fn && mkdir /tmp/fn && cp "$D/index.py" /tmp/fn/
-yc serverless function version create --function-name $N --runtime python312 --entrypoint index.handler --memory 2048m --execution-timeout 600s --source-path /tmp/fn --service-account-id $SA --format json | jq -c '{id,status}'
+yc serverless function version create --function-name $N --runtime python312 --entrypoint index.handler --memory 2048m --execution-timeout 900s --environment GH_REF=$REF --source-path /tmp/fn --service-account-id $SA --format json | jq -c '{id,status}'
 if [ "$1" = init ]; then
   T() { yc serverless trigger get $1 >/dev/null 2>&1 || yc serverless trigger create timer --name $1 --cron-expression "$2" --payload $3 --invoke-function-name $N --invoke-function-service-account-id $SA --format json | jq -c '{name,status}'; }
   T alipo-stock '5 4 ? * * *' stock   # 07:05 по Москве

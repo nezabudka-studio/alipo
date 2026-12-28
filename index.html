@@ -143,7 +143,7 @@ const svg=i=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentCol
 const NAME={"KNX и умный дом":"KNX и умный дом","Дорожное оборудование":"Дорожное и парковочное оборудование"};
 const GOF={};GROUPS.forEach(g=>g.c.forEach(c=>GOF[c]=g));
 const ICON=new Proxy({},{get:(_,c)=>GOF[c]?svg(GOF[c].i):svg('<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/>')});
-const API="@@API@@";/* поиск и фильтры: tools/yc_search */
+const API="https://functions.yandexcloud.net/d4ehfcvepcb93clkol6v";/* поиск и фильтры: tools/yc_search */
 let P=[],N=0,FC={subs:[],brs:[],drop:[],fix:[]},M=null,busy=0,err=0;
 const CATV="2612282002";let BY={},cat="home",sub="",cart={};
 try{cart=JSON.parse(localStorage.getItem("alipo_cart2")||"{}")}catch(e){}

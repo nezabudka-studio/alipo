@@ -13,7 +13,6 @@ yc serverless function get alipo-search >/dev/null 2>&1 || yc serverless functio
 FN=$(yc serverless function get alipo-search --format json | jq -r .id)
 export YC_TOKEN=$(yc iam create-token)
 : > tools/metrika.html
-sed -i "s#@@API@@#https://functions.yandexcloud.net/$FN#" index.html
 python3 tools/build_pages.py $U | tail -2
 printf 'User-agent: *\nDisallow: /\n' > robots.txt; rm -f yandex_*.html sitemap.xml yml.xml google.xml
 [ "$1" = img ] && yc storage s3 cp --recursive img/ s3://img.alipo.ru/ --cache-control 'public, max-age=2592000' >/dev/null && echo photos ok
