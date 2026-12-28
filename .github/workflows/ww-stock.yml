@@ -1,4 +1,5 @@
-# Каждый день в 07:17 по Москве: остатки и цены W&W -> ww.json -> пересборка страниц и фидов -> публикация.
+# Копия сайта и история правок. Цены W&W обновляет робот в Yandex Cloud (tools/yc_robot, 07:05 по Москве);
+# здесь после него забираем ww.json, пересобираем копию, сохраняем в истории и проверяем отчёт робота (ошибка = письмо).
 name: W&W stock
 on:
   schedule:
@@ -8,10 +9,6 @@ on:
     paths: ['tools/articles/**']
   workflow_dispatch:
     inputs:
-      mass:
-        description: 'Разрешить массовую смену цен больше чем на 30%'
-        type: boolean
-        default: false
       rebuild:
         description: 'Пересобрать сайт, даже если остатки не изменились'
         type: boolean
@@ -39,10 +36,11 @@ jobs:
         with:
           python-version: '3.13'
       - id: stock
-        run: python tools/ww_stock.py ${{ inputs.mass && '--mass' || '' }}
-      - if: steps.stock.outputs.changed != '0' || inputs.rebuild || github.event_name == 'push'
+        if: github.event_name != 'push'
+        run: python tools/yc_robot/mirror.py pull
+      - if: steps.stock.outputs.changed == '1' || inputs.rebuild || github.event_name == 'push'
         run: python tools/build_pages.py https://alipo.ru
-      - if: steps.stock.outputs.changed != '0' || inputs.rebuild || github.event_name == 'push'
+      - if: steps.stock.outputs.changed == '1' || inputs.rebuild || github.event_name == 'push'
         run: |
           git config user.name nezabudka-studio
           git config user.email nezabudka.corp@gmail.com
@@ -50,12 +48,6 @@ jobs:
           git commit -q -m "W&W stock and prices $(date +%d.%m.%Y)"
           git push || (git pull --rebase && git push)
           gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages build request skipped"
-      - name: Цены, которые нужно проверить
-        if: steps.stock.outputs.held != '' || steps.stock.outputs.big != ''
-        env:
-          HELD: ${{ steps.stock.outputs.held }}
-          BIG: ${{ steps.stock.outputs.big }}
-        run: |
-          if [ -n "$BIG" ]; then echo "::error::Цена изменилась больше чем вдвое, новая цена уже на сайте: $BIG"; fi
-          if [ -n "$HELD" ]; then echo "::error::Цена изменилась в 5 раз или больше, на сайте оставлена прежняя: $HELD"; fi
-          exit 1
+      - name: Отчёт робота
+        if: github.event_name != 'push'
+        run: python tools/yc_robot/mirror.py check

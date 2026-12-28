@@ -2,11 +2,11 @@
 # Разворачивает робота в Yandex Cloud. Запускать в Cloud Shell: bash /tmp/a/tools/yc_robot/deploy.sh [init]
 #   без init — только новая версия кода; init — ещё аккаунт, бакет, рабочая копия сайта и таймеры (существующее не пересоздаётся)
 set -e
-D=$(cd "$(dirname "$0")" && pwd); F=$(yc config get folder-id); N=alipo-robot
+D=$(cd "$(dirname "$0")" && pwd); F=b1gj9u0np58fuq40mff5; N=alipo-robot
 if [ "$1" = init ]; then
   yc iam service-account get $N >/dev/null 2>&1 || yc iam service-account create $N --description "Робот магазина: пишет файлы сайта в хранилище" >/dev/null
   SA=$(yc iam service-account get $N --format json | jq -r .id)
-  yc resource-manager folder add-access-binding "$F" --role storage.editor --subject serviceAccount:$SA >/dev/null
+  yc resource-manager folder add-access-binding --id "$F" --role storage.editor --subject serviceAccount:$SA >/dev/null
   yc storage bucket get $N >/dev/null 2>&1 || yc storage bucket create --name $N --max-size 1073741824 >/dev/null
   yc serverless function get $N >/dev/null 2>&1 || yc serverless function create $N --description "Цены W&W, сборка и выкладка alipo.ru" >/dev/null
   yc serverless function add-access-binding $N --role functions.functionInvoker --subject serviceAccount:$SA >/dev/null
