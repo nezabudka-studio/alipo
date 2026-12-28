@@ -7,7 +7,7 @@
 # Если есть big или held, последний шаг workflow завершается ошибкой, чтобы GitHub прислал письмо. Остальное к этому моменту уже опубликовано.
 # Товара нет в файле = «Под заказ» (q=0), так же делает build_ww.py.
 import csv, json, os, sys, time, urllib.request, email.utils
-URL = 'https://wonzonwoghand.ru/upload/ww.csv'
+URL = os.environ.get('WW_URL', 'https://wonzonwoghand.ru/upload/ww.csv')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def stop(m): print('СТОП:', m); sys.exit(1)
 

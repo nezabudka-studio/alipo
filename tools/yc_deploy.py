@@ -5,12 +5,13 @@
 import concurrent.futures as cf, gzip, hashlib, mimetypes, os, sys, time, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); TOKEN = os.environ['YC_TOKEN'].strip()
+S3 = os.environ.get('S3_HOST', 'https://storage.yandexcloud.net')
 SKIP_DIR = {'.git', '.github', 'tools', 'img', '__pycache__'}; SKIP = {'CNAME', '.nojekyll', '.gitignore', 'ww.json', 'heat.json', 'measure.json', 'idn.json', 'me.json', 'hlt.json', 'energy.json', 'lussole.json'}
 GZ = {'cat.json', 'stock.json', 'index.html'}  # большие файлы главной: хранилище само не сжимает
 TYPES = {'.html': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
          '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.ico': 'image/x-icon'}
 def req(method, bucket, key='', q='', data=None, h=None):
-    u = f'https://storage.yandexcloud.net/{bucket}/{urllib.parse.quote(key)}' + ('?' + q if q else '')
+    u = f'{S3}/{bucket}/{urllib.parse.quote(key)}' + ('?' + q if q else '')
     for i in range(6):
         try:
             with urllib.request.urlopen(urllib.request.Request(u, data=data, method=method, headers={'Authorization': 'Bearer ' + TOKEN, **(h or {})}), timeout=60) as r: return r.read()
@@ -35,7 +36,7 @@ def sync(bucket, files, cache, delete):
     for rel, path in files.items():
         d, z = body(path, rel)
         if have.get(rel) != hashlib.md5(d).hexdigest(): up.append((rel, path))
-    gone = [k for k in have if k not in files]
+    gone = [k for k in have if k not in files and not k.startswith('robot/')]  # robot/ — отчёты робота
     print(f'{bucket}: файлов {len(files)}, в хранилище {len(have)}, отправить {len(up)}, лишних {len(gone)}', flush=True)
     if '--check' in sys.argv: print(up[:5], gone[:5]); return
     def put(x):
