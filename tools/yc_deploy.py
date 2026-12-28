@@ -6,7 +6,7 @@ import concurrent.futures as cf, gzip, hashlib, mimetypes, os, sys, time, urllib
 import xml.etree.ElementTree as ET
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); TOKEN = os.environ['YC_TOKEN'].strip()
 S3 = os.environ.get('S3_HOST', 'https://storage.yandexcloud.net')
-SKIP_DIR = {'.git', '.github', 'tools', 'img', '__pycache__'}; SKIP = {'CNAME', '.nojekyll', '.gitignore', 'ww.json', 'heat.json', 'measure.json', 'idn.json', 'me.json', 'hlt.json', 'energy.json', 'lussole.json', 'dekomo.json'}
+SKIP_DIR = {'.git', '.github', 'tools', 'img', '__pycache__'}; SKIP = {'CNAME', '.nojekyll', '.gitignore', 'ww.json', 'heat.json', 'measure.json', 'idn.json', 'me.json', 'hlt.json', 'energy.json', 'lussole.json', 'dekomo.json', 'rs.json', 'cat.json', 'search.db'}
 GZ = {'cat.json', 'stock.json', 'index.html'}  # большие файлы главной: хранилище само не сжимает
 TYPES = {'.html': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
          '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.ico': 'image/x-icon'}

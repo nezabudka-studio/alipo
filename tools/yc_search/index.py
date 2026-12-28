@@ -58,7 +58,7 @@ def search(g):
     o = {'asc': 'price, id', 'desc': 'price desc, id'}.get(g.get('o'), '')
     if not o:
         m = [i for i, v in S['W'] if Q & v and Q <= v | set(drop)] or [i for i, v in S['W'] if Q & v]  # сначала разделы, в названии которых есть слова запроса
-        o = (f"(s in ({','.join(map(str, m[:200]))})) desc, " if T and m else '') + ('w, ' if T else '') + 'av desc, id'
+        o = (f"(s in ({','.join(map(str, m[:200]))})) desc, " if T and m else '') + ('w, ' if T else '') + 'f desc, av desc, id'
     lim = min(int(num('n') or 48), 96); off = int(num('off') or 0)
     return {'n': n, 'items': [json.loads(j) for j, in D.execute(f'select j from p where {w} order by {o} limit {lim} offset {off}', A)], 'subs': subs, 'brs': brs, 'drop': drop, 'fix': fix}
 def handler(event, context):
