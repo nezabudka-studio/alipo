@@ -204,10 +204,14 @@ for p in P:
 
 TX = json.load(open(os.path.join(ROOT, 'tools', 'cat_texts.json'), encoding='utf-8')) if os.path.exists(os.path.join(ROOT, 'tools', 'cat_texts.json')) else {}
 import articles
-ART = articles.load(ROOT)
+ART = []
+for _a in articles.load(ROOT):  # статья с ошибкой пропускается и не останавливает обновление цен
+    try: articles.render(articles.fill(_a['body'], P, rub, plural)); assert _a['title'] and _a['short'] and _a['desc'] and _a['cards'] and re.fullmatch(r'\d{4}-\d\d-\d\d', _a['date']) and all(c in cslug for c in _a['cats']); ART.append(_a)
+    except Exception as e: print('::warning::Статья пропущена:', _a['slug'], repr(e))
+ART.sort(key=lambda a: a['date'], reverse=True)
 def art_block(cs):
     L = [a for a in ART if set(a['cats']) & set(cs)]
-    return '<h2 style="font-size:20px;margin-top:28px">Полезные статьи</h2><p>' + '<br>'.join(f'<a href="/stati/{a["slug"]}/">{E(a["title"])}</a>' for a in L) + '</p>' if L else ''
+    return '<h2 style="font-size:20px;margin-top:28px">Полезные статьи</h2><p>' + '<br>'.join(f'<a href="/stati/{a["slug"]}/">{E(a["title"])}</a>' for a in L[:5]) + '</p>' if L else ''
 def listing(title, rel, path, items, intro, subs=None, key=None, root='c', more=''):
     bc, bld = crumbs(path)
     sl = ''.join(f'<a class="btn" style="margin:4px;padding:6px 12px;font-weight:400;background:#fff;border:1px solid #e3e6eb" href="/c/{u}/">{E(n)} ({k})</a>' for n, u, k in (subs or []))
@@ -304,6 +308,12 @@ urls.append((BASE + '/podborki/', '0.6')); print('podborki', len(PB))
 def art_cards(a):
     if a['cards'] == 'lamps': v = [p for m in re.findall(r'\{\{price:([^}]+)\}\}', a['body']) for p in P if p['sku'] == m]
     elif a['cards'] == 'heat': v = [p for p in P if p['cat'] == 'Обогрев труб' and ' м' in p['name'] and re.search(r' Вт/м, 10 м', p['name'])]
+    elif a['cards'].startswith('sku '): k = a['cards'][4:].split('; '); v = [p for x in k for p in P if p['sku'] == x]
+    elif a['cards'].startswith('cat '):  # из каждого раздела недорогой и средний по цене товар с фото, в наличии
+        v = []; k = a['cards'][4:].split('; '); n = max(1, 8 // len(k) // 2)
+        for x in k:
+            c_, _, s_ = x.partition('|'); c = sorted((p for p in P if p['cat'] == c_ and (not s_ or p.get('sub') == s_) and p.get('ph') and p.get('q') != 0), key=lambda p: p['price']); m_ = len(c)//2; v += [p for p in c[:n] + c[m_:m_+n] if p not in v]
+        v = v[:8]
     else:
         v = []
         for s_ in dict.fromkeys(re.findall(r'\{\{rng:([^}]+)\}\}', a['body'])):
@@ -313,7 +323,7 @@ RU_M = 'января февраля марта апреля мая июня ию
 for a in ART:
     u = f"/stati/{a['slug']}/"; bc, bld = crumbs([('Главная','/'), ('Статьи','/stati/'), (a['title'], u)])
     h, faq = articles.render(articles.fill(a['body'], P, rub, plural)); y, m, d = a['date'].split('-')
-    others = ''.join(f'<li><a href="/stati/{b["slug"]}/">{E(b["title"])}</a></li>' for b in ART if b is not a)
+    others = ''.join(f'<li><a href="/stati/{b["slug"]}/">{E(b["title"])}</a></li>' for b in sorted((b for b in ART if b is not a), key=lambda b: not set(b['cats']) & set(a['cats']))[:6])
     links = ' · '.join(f'<a href="/c/{cslug[c]}/">Все товары раздела «{E(c)}»</a>' for c in a['cats'])
     g = [{'@type':'Article','headline':a['title'],'description':a['desc'],'datePublished':a['date'],'dateModified':a.get('updated', a['date']),'inLanguage':'ru','mainEntityOfPage':BASE + u,'image':BASE + '/og.png','author':{'@type':'Organization','name':'ALIPO','url':BASE + '/about.html'},'publisher':{'@type':'Organization','name':'ALIPO','url':BASE + '/','logo':{'@type':'ImageObject','url':BASE + '/logo.svg'}}}, bld]
     if faq: g.append({'@type':'FAQPage','mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', t)}} for q, t in faq]})
@@ -364,7 +374,7 @@ open(os.path.join(ROOT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nDis
 # каталог-ссылки для главной (видимы поисковикам без JS)
 nav = '<nav id="seo-cats"><h2>Каталог</h2>' + ''.join(f'<p><a href="/c/{cslug[c]}/"><b>{E(c)}</b></a>: ' + ', '.join(f'<a href="/c/{sslug[(c,s)]}/">{E(s)}</a>' for s in (sorted(subs) if any(p.get('br') != 'HLT' for p in next(iter(subs.values()))) else sorted(sorted(subs, key=lambda x: -len(subs[x]))[:15])) if sslug[(c,s)] != cslug[c]) + '</p>' for c, subs in cats.items()) + '</nav>'
 nav = re.sub(r'^.*?</h2>', '', nav, flags=re.S); lines = {c: l for c, l in zip(cats, re.findall(r'<p>.*?</p>', nav, re.S))}
-nav = '<nav id="seo-cats"><h2>Каталог</h2>' + ''.join(f'<h3><a href="/c/{g["u"]}/">{E(g["n"])}</a></h3>' + ''.join(lines[c] for c in g['c'] if c in lines) for g in GR) + '<h3><a href="/podborki/">Подборки</a></h3><p>' + pb_links([(s, t) for s, t, v in PB]) + '</p><h3><a href="/stati/">Статьи</a></h3><p>' + ' · '.join(f'<a href="/stati/{a["slug"]}/">{E(a["title"])}</a>' for a in ART) + '</p></nav>'
+nav = '<nav id="seo-cats"><h2>Каталог</h2>' + ''.join(f'<h3><a href="/c/{g["u"]}/">{E(g["n"])}</a></h3>' + ''.join(lines[c] for c in g['c'] if c in lines) for g in GR) + '<h3><a href="/podborki/">Подборки</a></h3><p>' + pb_links([(s, t) for s, t, v in PB]) + '</p><h3><a href="/stati/">Статьи</a></h3><p>' + ' · '.join(f'<a href="/stati/{a["slug"]}/">{E(a["title"])}</a>' for a in ART[:12]) + '</p></nav>'
 ih = re.sub(r'<nav id="seo-cats">.*?</nav>', lambda m: nav, ih, flags=re.S); open(ip, 'w', encoding='utf-8').write(ih)
 p4 = os.path.join(ROOT, '404.html'); h4 = open(p4, encoding='utf-8').read()
 open(p4, 'w', encoding='utf-8').write(re.sub(r'<nav id="seo-cats">.*?</nav>', lambda m: nav.replace('<h2>Каталог</h2>', '<h2>Разделы каталога</h2>'), h4, flags=re.S))
