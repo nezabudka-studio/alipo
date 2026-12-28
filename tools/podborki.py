@@ -13,7 +13,7 @@ PO = lambda p: p['cat'] == 'Полотенцесушители' and N(p).startsw
 EL = lambda p: PO(p) and ('электр' in N(p) or 'электр' in p['sub'].lower() or p['sku'].startswith('WW-'))
 AK = lambda p: p['cat'] == 'Аксессуары для ванной'
 LU = lambda p: p['cat'] == 'Люстры'
-SV = lambda p: p.get('br') == 'Lussole' and p['cat'] not in ('Лампы',)
+SV = lambda p: p['cat'] in ('Люстры', 'Подвесные светильники', 'Потолочные светильники и споты', 'Бра и подсветка', 'Торшеры и настольные лампы')
 PV = lambda p: p['cat'] == 'Подвесные светильники'
 _b, _g, graf = has('черн'), has('золот'), has('графит')
 black = lambda p: _b(p) and 'хром' not in C(p)

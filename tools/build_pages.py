@@ -13,7 +13,7 @@ def slug(s):
 def load(f):
     p = os.path.join(ROOT, f)
     return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else []
-P = load('ww.json') + load('heat.json') + load('measure.json') + load('idn.json') + load('me.json') + load('hlt.json') + load('energy.json') + load('lussole.json')
+P = load('ww.json') + load('heat.json') + load('measure.json') + load('idn.json') + load('me.json') + load('hlt.json') + load('energy.json') + load('lussole.json') + load('dekomo.json')
 _s = set(); DUP = [p for p in P if p['sku'] in _s or _s.add(p['sku'])]  # повторы артикула в прайсах
 _i = {id(p) for p in DUP}; P = [p for p in P if id(p) not in _i]
 if DUP: print('дубли артикулов пропущены:', [p['sku'] for p in DUP])
@@ -30,7 +30,7 @@ def rub(n):
     return (f'{n:,}' if n == int(n) else f'{n:,.2f}').replace(',', ' ').replace('.', ',')
 seen = {}
 for p in P:
-    s = slug(p['name']) if p.get('br') == 'Lussole' else slug(p['name'])[:60].strip('-') + '-' + slug(p['sku']) if p.get('br') in ('HLT', 'Energy') else slug(p['sku'] if p['sku'].startswith('WW-') else p['name'] + '-' + p['sku'][-4:])
+    s = slug(p['name']) if p.get('br') == 'Lussole' else slug(p['name'])[:60].strip('-') + '-' + slug(p['sku']) if p.get('br') in ('HLT', 'Energy') or p['sku'].startswith('ABRX_') else slug(p['sku'] if p['sku'].startswith('WW-') else p['name'] + '-' + p['sku'][-4:])
     while s in seen: s += '-2'
     seen[s] = 1; p['slug'] = s; p['name'] = p['name'].replace('Ice Free Ice Free', 'Ice Free')
 # электротехника: мелкие подразделы прайса HLT собраны в крупные (tools/hlt_subs.py); старый вид — в строке «Тип»
@@ -50,7 +50,7 @@ def tname(p):
     if p.get('br') == 'Energy' and len(n) > 60: n = re.sub(r' (электрический|водяной)(?= Energy)| RAL \d+', '', n)
     if n.startswith('Греющий кабель'): n = n.replace(' (снаружи)', '').replace(', с сальником', '')
     if len(n) <= 60: return n
-    s = p['sku']; code = s if (s.startswith('WW-') or p.get('br') in ('HLT', 'Lussole')) else ''
+    s = p['sku']; code = s if (s.startswith('WW-') or p.get('br') in ('HLT', 'Lussole')) else p['art'] if p.get('art') and p['cat'] != 'KNX и умный дом' else ''
     if s.startswith('WW-'):
         n = re.sub(r'\s*WONZON & WOGHAND', '', re.sub(r'\s*\(WW-[^)]*\)', '', n)); col = (p.get('color') or '').lower().replace('темный ', '').replace('черный', 'чёрный')
         n = re.sub(r',[^,]*$', '', n) + (f', {col}' if col else '')
@@ -70,12 +70,13 @@ def model(p):
     m = re.fullmatch(r'(WW-.+?)(?:-(BG|LG|GM|BL|BGM|MB|CR|BN|RG|BRG|MW|GW|BR|BS|MG|GB))?', p['sku']); return (p['cat'], p['sub'], m[1]) if m else None
 for p in P:
     if model(p): MODEL.setdefault(model(p), []).append(p)
+LIGHT = ('Люстры', 'Подвесные светильники', 'Потолочные светильники и споты', 'Бра и подсветка', 'Торшеры и настольные лампы')
 def var_html(p):
     v = [q for q in MODEL.get(model(p), []) if q is not p and q.get('color')] if model(p) else []
     if v: return '<p><b>Эта модель в других цветах:</b> ' + ', '.join(f'<a href="/p/{q["slug"]}/">{E(q["color"].lower().replace("темный", "тёмный").replace("черный", "чёрный") + (" " + {"Брашированная": "брашированный", "Глянцевая": "глянцевый", "Матовая": "матовый"}.get(q.get("surf"), "")))}</a>' for q in v[:12]) + '</p>'
-    if p.get('br') == 'Lussole' and p.get('col'):
-        s = [q for q in P if q.get('br') == 'Lussole' and q.get('col') == p['col'] and q is not p][:10]
-        if s: return f'<p><b>Ещё из серии «{E(p["col"])}»:</b> ' + ', '.join(f'<a href="/p/{q["slug"]}/">{E(q["name"].split(" Lussole")[0].lower() + " " + q["sku"])}</a>' for q in s) + '</p>'
+    if p['cat'] in LIGHT and p.get('col'):
+        s = [q for q in P if q.get('br') == p['br'] and q.get('col') == p['col'] and q is not p][:10]
+        if s: return f'<p><b>Ещё из серии «{E(p["col"])}»:</b> ' + ', '.join(f'<a href="/p/{q["slug"]}/">{E(q["name"].split(" " + q["br"])[0].lower() + " " + q.get("art", q["sku"]))}</a>' for q in s) + '</p>'
     return ''
 # подборки под частые запросы (tools/podborki.py), минимум 6 товаров
 from podborki import L as PL, T as PT
@@ -232,11 +233,11 @@ def listing(title, rel, path, items, intro, subs=None, key=None, root='c', more=
     write(root + '/' + rel, page(f'{title} — купить, цены | ALIPO', f'{title}: {plural(len(items))} с ценами и наличием. Интернет-магазин ALIPO, доставка по России.', BASE+f'/{root}/{rel}/', body, ld))
     urls.append((BASE + f'/{root}/{rel}/', '0.8'))
 
-INTRO = {'Люстры':'Люстры Lussole: подвесные, потолочные и мультиплекс, со сменными лампами и со встроенными светодиодами.',
- 'Подвесные светильники':'Подвесные светильники Lussole для кухни, столовой и барной стойки: одиночные и линейные.',
- 'Потолочные светильники и споты':'Потолочные светильники, споты и трековые светильники Lussole для основного и направленного света.',
- 'Бра и подсветка':'Настенные бра и подсветка для картин Lussole.',
- 'Торшеры и настольные лампы':'Торшеры и настольные лампы Lussole для чтения, работы и мягкого вечернего света.',
+INTRO = {'Люстры':'Люстры Lussole и Abrasax: подвесные, потолочные и мультиплекс, со сменными лампами и со встроенными светодиодами.',
+ 'Подвесные светильники':'Подвесные светильники Lussole и Abrasax для кухни, столовой и барной стойки: одиночные и линейные.',
+ 'Потолочные светильники и споты':'Потолочные и встраиваемые светильники, споты и трековые светильники Lussole и Abrasax для основного и направленного света.',
+ 'Бра и подсветка':'Настенные бра и подсветка для картин Lussole и Abrasax.',
+ 'Торшеры и настольные лампы':'Торшеры и настольные лампы Lussole и Abrasax для чтения, работы и мягкого вечернего света.',
  'Лампы':'Декоративные лампы накаливания и светодиодные лампы Lussole.',
  'Щитовые аксессуары':'Шины N и PE, кросс-модули, распределительные блоки, DIN-рейки, изоляторы, клеммы на DIN-рейку, сальники, кабельные вводы и маркеры HLT для сборки электрощитов.',
  'Монтажные изделия':'Клеммы, хомуты и стяжки, крепёж, термоусаживаемая трубка и другие изделия HLT для электромонтажа.',
