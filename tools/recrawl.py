@@ -17,10 +17,16 @@ def left():
     return ['https://alipo.ru/p/%s/' % p['u'] for p in I]
 cmd = sys.argv[1] if len(sys.argv) > 1 else ''
 if cmd == 'next':
-    n = min(int(sys.argv[2]) if len(sys.argv) > 2 else 470, 470 - today); L = left(); B = L[:max(n, 0)]
+    n = min(int(sys.argv[2]) if len(sys.argv) > 2 else 470, 470 - today); L = left(); B = sorted(L[:max(n, 0)])
     open(BATCH, 'w', encoding='utf-8', newline='\n').write('\n'.join(B))
     print(f'СЕГОДНЯ {len(B)} | сумма {hashlib.sha256(chr(10).join(B).encode()).hexdigest()[:12]} | уже отправлено сегодня {today}, всего {len(sent)} | останется {len(L) - len(B)}')
-    if B: print('первый', B[0]); print('последний', B[-1])
+    if B:  # сжатый вид для вставки в форму: «сколько знаков взять из предыдущего адреса»:«остаток»; раскрывает функция из задания
+        out, prev = [], ''
+        for u in B:
+            w = u[len('https://alipo.ru/p/'):-1]; k = 0
+            while k < min(len(w), len(prev)) and w[k] == prev[k]: k += 1
+            out.append(f'{k}:{w[k:]}'); prev = w
+        for i in range(0, len(out), 120): print(' '.join(out[i:i + 120]))
     elif today: print('СЕГОДНЯ УЖЕ ОТПРАВЛЕНО')
     else: print('ВСЁ ОТПРАВЛЕНО')
 elif cmd == 'done':
