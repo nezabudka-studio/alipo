@@ -30,7 +30,7 @@ def rub(n):
     return (f'{n:,}' if n == int(n) else f'{n:,.2f}').replace(',', ' ').replace('.', ',')
 seen = {}
 for p in P:
-    s = slug(p['name']) if p.get('br') == 'Lussole' else slug(p['name'])[:60].strip('-') + '-' + slug(p['sku']) if p.get('br') in ('HLT', 'Energy') or p['sku'].startswith('ABRX_') else slug(p['sku'] if p['sku'].startswith('WW-') else p['name'] + '-' + p['sku'][-4:])
+    s = slug(p['name']) if p.get('br') == 'Lussole' else slug(p['name'])[:60].strip('-') + '-' + slug(p['sku']) if p.get('br') in ('HLT', 'Energy') or p.get('dk') else slug(p['sku'] if p['sku'].startswith('WW-') else p['name'] + '-' + p['sku'][-4:])
     while s in seen: s += '-2'
     seen[s] = 1; p['slug'] = s; p['name'] = p['name'].replace('Ice Free Ice Free', 'Ice Free')
 # электротехника: мелкие подразделы прайса HLT собраны в крупные (tools/hlt_subs.py); старый вид — в строке «Тип»
@@ -96,6 +96,8 @@ for p in P:
 
 # главные разделы (tools/groups.json): раздел из одного подраздела ведёт сразу на его страницу
 GR = json.load(open(os.path.join(ROOT, 'tools', 'groups.json'), encoding='utf-8'))
+for g in GR: g['c'] = [c for c in g['c'] if c in cats]  # пустые разделы не показываем
+GR = [g for g in GR if g['c']]
 G_OF = {c: g for g in GR for c in g['c']}
 assert not (set(cats) - set(G_OF)), set(cats) - set(G_OF)
 for g in GR: g['u'] = slug(g['n']) if len(g['c']) > 1 else slug(g['c'][0]); g['q'] = sum(len(v) for c in g['c'] for v in cats.get(c, {}).values())
@@ -213,7 +215,12 @@ ART.sort(key=lambda a: a['date'], reverse=True)
 def art_block(cs):
     L = [a for a in ART if set(a['cats']) & set(cs)]
     return '<h2 style="font-size:20px;margin-top:28px">Полезные статьи</h2><p>' + '<br>'.join(f'<a href="/stati/{a["slug"]}/">{E(a["title"])}</a>' for a in L[:5]) + '</p>' if L else ''
-def listing(title, rel, path, items, intro, subs=None, key=None, root='c', more=''):
+PAGE = 120  # товаров на странице раздела; дальше — /page-2/ и т. д.
+def listing(title, rel, path, items, intro, subs=None, key=None, root='c', more='', pg=1):
+    total = len(items); pages = max(1, -(-total // PAGE)); allitems = items; items = items[(pg - 1) * PAGE:pg * PAGE]; rel0 = rel
+    if pg > 1: rel = f'{rel}/page-{pg}'; intro = ''; key = None; more = ''; path = path[:-1] + [(path[-1][0], f'/{root}/{rel0}/'), (f'Страница {pg}', f'/{root}/{rel}/')]
+    nums = [n for n in range(1, pages + 1) if n <= 2 or n > pages - 1 or abs(n - pg) <= 2]
+    pager = '' if pages == 1 else '<p style="margin:20px 0;display:flex;gap:6px;flex-wrap:wrap">' + ''.join(('<span style="padding:8px 4px">…</span>' if k and n - nums[k-1] > 1 else '') + (f'<b style="padding:8px 14px;background:#007F7A;color:#fff;border-radius:6px">{n}</b>' if n == pg else f'<a style="padding:8px 14px;background:#fff;border:1px solid #e3e6eb;border-radius:6px" href="/{root}/{rel0}/{"" if n == 1 else f"page-{n}/"}">{n}</a>') for k, n in enumerate(nums)) + '</p>'
     bc, bld = crumbs(path)
     sl = ''.join(f'<a class="btn" style="margin:4px;padding:6px 12px;font-weight:400;background:#fff;border:1px solid #e3e6eb" href="/c/{u}/">{E(n)} ({k})</a>' for n, u, k in (subs or []))
     cards = ''.join(f'<a class="it" href="/p/{p["slug"]}/">' + (f'<img src="{E(img(p))}" alt="{E(p["name"])}" loading="lazy">' if img(p) else '') +
@@ -227,11 +234,13 @@ def listing(title, rel, path, items, intro, subs=None, key=None, root='c', more=
             extra += '<h2>Частые вопросы</h2>' + ''.join(f'<h3 style="font-size:16px;margin-bottom:4px">{E(q)}</h3><p style="margin-top:0">{E(a)}</p>' for q, a in tx['faq'])
             graph.append({'@type':'FAQPage','mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q, a in tx['faq']]})
         extra += '</section>'
-    if root == 'c' and items: more += art_block([items[0]['cat']])
-    body = f'{bc}<h1>{E(title)}</h1><p>{E(intro)}</p><div>{sl}</div><p>{plural(len(items))}</p><div class="grid">{cards}</div>{more}{extra}'
+    if root == 'c' and items and pg == 1: more += art_block([items[0]['cat']])
+    body = f'{bc}<h1>{E(title)}</h1><p>{E(intro)}</p><div>{sl}</div><p>{plural(total)}</p><div class="grid">{cards}</div>{pager}{more}{extra}'
     ld = {'@context':'https://schema.org','@graph':graph}
-    write(root + '/' + rel, page(f'{title} — купить, цены | ALIPO', f'{title}: {plural(len(items))} с ценами и наличием. Интернет-магазин ALIPO, доставка по России.', BASE+f'/{root}/{rel}/', body, ld))
-    urls.append((BASE + f'/{root}/{rel}/', '0.8'))
+    write(root + '/' + rel, page(f'{title} — купить, цены{f", страница {pg}" if pg > 1 else ""} | ALIPO', f'{title}{f", страница {pg}" if pg > 1 else ""}: {plural(total)} с ценами и наличием. Интернет-магазин ALIPO, доставка по России.', BASE+f'/{root}/{rel}/', body, ld))
+    urls.append((BASE + f'/{root}/{rel}/', '0.8' if pg == 1 else '0.4'))
+    if pg == 1:
+        for n in range(2, pages + 1): listing(title, rel0, path, allitems, '', subs, None, root, '', n)
 
 INTRO = {'Люстры':'Люстры Lussole и Abrasax: подвесные, потолочные и мультиплекс, со сменными лампами и со встроенными светодиодами.',
  'Подвесные светильники':'Подвесные светильники Lussole и Abrasax для кухни, столовой и барной стойки: одиночные и линейные.',
@@ -351,7 +360,7 @@ for p in DUP:
 print('redirects', nr)
 
 # облегчённый каталог для главной: один файл без ссылок на документы (они на /p/)
-DROP = {'pb', 'd0', 'u0', 'tn', 'sp', 'bc', 'br', 'man', 'm3d', 'det', 'src', 'art', 'url'}
+DROP = {'dk', 'pb', 'd0', 'u0', 'tn', 'sp', 'bc', 'br', 'man', 'm3d', 'det', 'src', 'art', 'url'}
 slim = []
 for p in P:
     d = {k: v for k, v in p.items() if k not in DROP and k != 'slug' and v not in (None, '')}
@@ -361,6 +370,7 @@ for p in P:
     if BRAND(p): d['br'] = BRAND(p)
     if p.get('q') is not None: d['q'] = 0 if p['q'] <= 0 else 1 if p['q'] <= 3 else 9  # 0 — под заказ, 1 — мало, 9 — есть; точное число на сайте не показываем
     d['u'] = p['slug']; slim.append(d)
+import build_search; build_search.build(ROOT, slim, P)
 open(os.path.join(ROOT, 'stock.json'), 'w', encoding='utf-8').write(json.dumps({p['sku']: p['q'] for p in P if p.get('q') is not None}, ensure_ascii=False, separators=(',', ':')))
 ip = os.path.join(ROOT, 'index.html'); ih = open(ip, encoding='utf-8').read()
 ih = re.sub(r'const CATV="[^"]*"', 'const CATV="' + datetime.datetime.now().strftime('%y%m%d%H%M') + '"', ih)
