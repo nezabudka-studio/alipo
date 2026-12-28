@@ -6,7 +6,7 @@ import concurrent.futures as cf, gzip, hashlib, mimetypes, os, sys, time, urllib
 import xml.etree.ElementTree as ET
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); TOKEN = os.environ['YC_TOKEN'].strip()
 S3 = os.environ.get('S3_HOST', 'https://storage.yandexcloud.net')
-SKIP_DIR = {'.git', '.github', 'tools', 'img', '__pycache__'}; SKIP = {'CNAME', '.nojekyll', '.gitignore', 'ww.json', 'heat.json', 'measure.json', 'idn.json', 'me.json', 'hlt.json', 'energy.json', 'lussole.json', 'dekomo.json'}
+SKIP_DIR = {'.git', '.github', 'tools', 'img', '__pycache__'}; SKIP = {'CNAME', '.nojekyll', '.gitignore', 'ww.json', 'heat.json', 'measure.json', 'idn.json', 'me.json', 'hlt.json', 'energy.json', 'lussole.json', 'dekomo.json', 'rs.json', 'search.db'}
 GZ = {'cat.json', 'stock.json', 'index.html'}  # большие файлы главной: хранилище само не сжимает
 TYPES = {'.html': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
          '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.ico': 'image/x-icon'}
@@ -36,7 +36,7 @@ def sync(bucket, files, cache, delete):
     for rel, path in files.items():
         d, z = body(path, rel)
         if have.get(rel) != hashlib.md5(d).hexdigest(): up.append((rel, path))
-    gone = [k for k in have if k not in files and not k.startswith('robot/')]  # robot/ — отчёты робота
+    gone = [k for k in have if k not in files and not k.startswith('robot/') and not (os.environ.get('PAGES_OUT') and k.startswith(('p/', 'c/', 'podborki/', 'stati/')))]  # robot/ — отчёты робота
     print(f'{bucket}: файлов {len(files)}, в хранилище {len(have)}, отправить {len(up)}, лишних {len(gone)}', flush=True)
     if '--check' in sys.argv: print(up[:5], gone[:5]); return
     def put(x):
@@ -56,7 +56,8 @@ for d, ds, fs in os.walk(ROOT):
     for f in fs:
         if f in SKIP and d == ROOT: continue
         p = os.path.join(d, f); site[os.path.relpath(p, ROOT).replace(os.sep, '/')] = p
-if len(site) < 5000: sys.exit(f'СТОП: файлов сайта всего {len(site)}')
+PO = bool(os.environ.get('PAGES_OUT'))  # страницы уже выложил build_pages.py, здесь только файлы корня
+if len(site) < (10 if PO else 5000): sys.exit(f'СТОП: файлов сайта всего {len(site)}')
 if '--img' in sys.argv:
     I = os.path.join(ROOT, 'img'); im = {os.path.relpath(os.path.join(d, f), I).replace(os.sep, '/'): os.path.join(d, f) for d, _, fs in os.walk(I) for f in fs}
     sync('img.alipo.ru', im, 'public, max-age=2592000', False)

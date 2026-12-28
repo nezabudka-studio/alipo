@@ -11,8 +11,8 @@ sent = {u for _, u in rows}; today = sum(d == DAY for d, _ in rows)
 ORDER = ['Люстры', 'Смесители', 'Подвесные светильники', 'Душевые системы', 'Бра и подсветка', 'Потолочные светильники и споты', 'Торшеры и настольные лампы',
          'Полотенцесушители', 'Раковины и слив', 'Унитазы, инсталляции, трапы', 'Аксессуары для ванной']
 def left():
-    P = json.load(open(os.path.join(R, 'cat.json'), encoding='utf-8')); S = json.load(open(os.path.join(R, 'stock.json'), encoding='utf-8'))
-    I = [p for p in P if (p.get('q') or 0) > 0 and p.get('u') and 'https://alipo.ru/p/%s/' % p['u'] not in sent]
+    import live; P = live.load('cat.json'); S = live.load('stock.json')
+    I = [p for p in P if (p.get('q') or 0) > 0 and p.get('u') and (p.get('ph') or p.get('img') or not p['sku'].startswith('RS-')) and 'https://alipo.ru/p/%s/' % p['u'] not in sent]
     I.sort(key=lambda p: (not p.get('ph'), ORDER.index(p['cat']) if p['cat'] in ORDER else len(ORDER), -(S.get(p['sku']) or 0), p['u']))
     return ['https://alipo.ru/p/%s/' % p['u'] for p in I]
 cmd = sys.argv[1] if len(sys.argv) > 1 else ''

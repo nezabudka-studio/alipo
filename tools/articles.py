@@ -70,8 +70,8 @@ def parse(f):
 
 def check(f, root):
     """Ошибки черновика списком: поля, длины, ссылки, разделы, подстановки цен."""
-    import json
-    P = json.load(open(os.path.join(root, 'cat.json'), encoding='utf-8')); err = []
+    import live
+    P = live.load('cat.json'); err = []
     for p in P: p['slug'] = p['u']
     d = parse(f); slug = os.path.basename(f)[:-3]
     if not re.fullmatch(r'[a-z0-9-]{5,70}', slug): err.append('имя файла: только латиница, цифры и дефис')
@@ -87,7 +87,7 @@ def check(f, root):
     elif m == 'sku': err += ['cards: нет артикула ' + x for x in v.split('; ') if x not in K]
     elif m not in ('lamps', 'heat', 'mixers'): err.append('cards: «cat …» или «sku …»')
     for u in re.findall(r'\]\((/[^)\s]*)\)', d['body']):
-        if not os.path.exists(os.path.join(root, u.strip('/').split('#')[0], 'index.html')): err.append('нет страницы ' + u)
+        if not live.exists(u): err.append('нет страницы ' + u)
     for t in re.findall(r'\{\{.+?\}\}', d['body']):
         try:
             if not fill(t, P, lambda x: str(x), lambda n: str(n)).strip(): err.append('нет данных для ' + t)

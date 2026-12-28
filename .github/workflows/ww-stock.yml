@@ -1,29 +1,20 @@
-# Копия сайта и история правок. Цены W&W обновляет робот в Yandex Cloud (tools/yc_robot, 07:05 по Москве);
-# здесь после него забираем ww.json, пересобираем копию, сохраняем в истории и проверяем отчёт робота (ошибка = письмо).
+# Сайт alipo.ru живёт в Yandex Cloud: страницы собирает и выкладывает робот (tools/yc_robot).
+# GitHub хранит исходники и историю правок. Каждое утро после робота забираем свежий ww.json (история цен и остатков W&W)
+# и проверяем отчёт робота (ошибка = письмо). Страницы здесь больше не собираются: каталог для этого слишком большой.
 name: W&W stock
 on:
   schedule:
     - cron: '17 4 * * *'
-  push:  # новая или исправленная статья: сразу пересобрать и опубликовать
-    branches: [main]
-    paths: ['tools/articles/**']
   workflow_dispatch:
-    inputs:
-      rebuild:
-        description: 'Пересобрать сайт, даже если остатки не изменились'
-        type: boolean
-        default: false
 permissions:
   contents: write
-  pages: write
 concurrency: ww-stock
 jobs:
   stock:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     env:
       TZ: Europe/Moscow
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,22 +23,19 @@ jobs:
           sparse-checkout: |
             /*
             !/img/
+            !/p/
+            !/c/
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
       - id: stock
-        if: github.event_name != 'push'
         run: python tools/yc_robot/mirror.py pull
-      - if: steps.stock.outputs.changed == '1' || inputs.rebuild || github.event_name == 'push'
-        run: python tools/build_pages.py https://alipo.ru
-      - if: steps.stock.outputs.changed == '1' || inputs.rebuild || github.event_name == 'push'
+      - if: steps.stock.outputs.changed == '1'
         run: |
           git config user.name nezabudka-studio
           git config user.email nezabudka.corp@gmail.com
-          git add -A
+          git add ww.json
           git commit -q -m "W&W stock and prices $(date +%d.%m.%Y)"
           git push || (git pull --rebase && git push)
-          gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages build request skipped"
       - name: Отчёт робота
-        if: github.event_name != 'push'
         run: python tools/yc_robot/mirror.py check
