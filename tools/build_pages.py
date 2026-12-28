@@ -24,7 +24,7 @@ GROUP = {'Смесители':'Сантехника','Душевые систе�
 BRAND = lambda p: p['br'] if p.get('br') else 'Wonzon & Woghand' if p['sku'].startswith('WW-') else ('ПК «Технология»' if p['cat']=='Дорожное оборудование' else 'Module Electronic' if p['cat']=='KNX и умный дом' else
          next((b for b in ('Nunucho','Ice Free','Эталон') if b in p['name']), None))
 def img(p, full=False):
-    if p.get('ph'): return f"{BASE}/img/{p['sku']}/{'1' if full else 't'}.jpg"
+    if p.get('ph'): return f"https://img.alipo.ru/{p['sku']}/{'1' if full else 't'}.jpg"
     return p.get('img')
 
 def rub(n):
@@ -199,7 +199,7 @@ for p in P:
     path = [('Главная','/')] + gpath(c) + [(c, cu)] + ([(s, su)] if su != cu else []) + [(p['name'], pu)]
     bc, bld = crumbs(path)
     avail = None if p.get('q') is None else p['q'] > 0
-    imgs = [f"{BASE}/img/{p['sku']}/{i}.jpg" for i in range(1, p['ph']+1)] if p.get('ph') else ([p['img']] if p.get('img') else [])
+    imgs = [f"https://img.alipo.ru/{p['sku']}/{i}.jpg" for i in range(1, p['ph']+1)] if p.get('ph') else ([p['img']] if p.get('img') else [])
     thin = not imgs and not p.get('d0') and bool(p.get('rs'))  # без фото и описания: в поиск не отдаём, пока карточка пустая
     rows = [('Артикул', p['sku']), ('Бренд', BRAND(p)), ('Коллекция', p.get('col')), ('Материал', p.get('mat')), ('Цвет', p.get('color')),
             ('Поверхность', p.get('surf')), ('Монтаж', p.get('mount')), ('Гарантия', p.get('war')), ('Страна', p.get('country'))] + [tuple(r) for r in p.get('sp', [])]
