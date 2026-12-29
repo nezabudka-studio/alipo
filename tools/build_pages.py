@@ -416,7 +416,11 @@ ip = os.path.join(ROOT, 'index.html'); ih = open(ip, encoding='utf-8').read()
 ih = re.sub(r'const CATV="[^"]*"', 'const CATV="' + datetime.datetime.now().strftime('%y%m%d%H%M') + '"', ih)
 ih = re.sub(r'https?://alipo\.ru(?=/)', BASE, ih)  # canonical, og и JSON-LD главной — на текущий BASE
 ih = re.sub(r'const GROUPS=.*', lambda m: 'const GROUPS=' + json.dumps([{k: v for k, v in g.items() if k not in ('d', 'q', 'u')} for g in GR], ensure_ascii=False, separators=(',', ':')) + ';', ih)
-open(os.path.join(ROOT, 'cat.json'), 'w', encoding='utf-8').write(json.dumps(slim, ensure_ascii=False, separators=(',', ':')))
+def packed(f, parts):  # большие файлы сразу сжатыми: у функции Яндекса на диске только 512 МБ, хранилище отдаёт их с Content-Encoding: gzip
+    import gzip
+    with open(os.path.join(ROOT, f), 'wb') as r, gzip.GzipFile('', 'wb', 6, r, mtime=0) as z:
+        for i in range(0, len(parts), 5000): z.write(''.join(parts[i:i + 5000]).encode())
+packed('cat.json', ['['] + [(',' if i else '') + json.dumps(d, ensure_ascii=False, separators=(',', ':')) for i, d in enumerate(slim)] + [']'])
 for f in ('dostavka.html', 'offer.html', 'privacy.html', 'about.html'): urls.append((BASE + '/' + f, '0.3'))
 # в одной карте не больше 50 000 адресов: sitemap.xml — список карт sitemap-1.xml, sitemap-2.xml…
 SM = lambda f, body: open(os.path.join(ROOT, f), 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n' + body)
@@ -460,6 +464,6 @@ for p in P:
                  f'<g:availability>{"in_stock" if av else "backorder"}</g:availability><g:price>{p["price"]} RUB</g:price><g:condition>new</g:condition>' +
                  (f'<g:brand>{E(b)}</g:brand>' if b else '<g:identifier_exists>no</g:identifier_exists>') + f'<g:mpn>{E(p["sku"])}</g:mpn><g:product_type>{E(c)} &gt; {E(s)}</g:product_type></item>')
 yml.append('</offers></shop></yml_catalog>\n'); g.append('</channel></rss>\n')
-open(os.path.join(ROOT, 'yml.xml'), 'w', encoding='utf-8').write(''.join(yml))
-open(os.path.join(ROOT, 'google.xml'), 'w', encoding='utf-8').write(''.join(g))
+packed('yml.xml', yml)
+packed('google.xml', g)
 print('products', len(P), 'categories', len(cats), 'subpages', len(sid), 'urls', len(urls), 'google items', len(g) - 3)

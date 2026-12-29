@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); TOKEN = os.environ['YC_TOKEN'].strip()
 S3 = os.environ.get('S3_HOST', 'https://storage.yandexcloud.net')
 SKIP_DIR = {'.git', '.github', 'tools', 'img', '__pycache__'}; SKIP = {'CNAME', '.nojekyll', '.gitignore', 'ww.json', 'heat.json', 'measure.json', 'idn.json', 'me.json', 'hlt.json', 'energy.json', 'lussole.json', 'dekomo.json', 'rs.json', 'dekomo.json.gz', 'rs.json.gz', 'search.db', 'price_dk.json', 'price_rs.json'}
-GZ = {'cat.json', 'stock.json', 'index.html'}  # большие файлы главной: хранилище само не сжимает
+GZ = {'cat.json', 'stock.json', 'index.html', 'yml.xml', 'google.xml'}  # большие файлы главной: хранилище само не сжимает
 TYPES = {'.html': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
          '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.ico': 'image/x-icon'}
 def req(method, bucket, key='', q='', data=None, h=None):
@@ -30,7 +30,7 @@ def listing(bucket):
         if not tok: return out
 def body(path, rel):
     d = open(path, 'rb').read()
-    return (gzip.compress(d, 9, mtime=0), True) if rel in GZ else (d, False)
+    return ((d if d[:2] == b'\x1f\x8b' else gzip.compress(d, 9, mtime=0)), True) if rel in GZ else (d, False)
 def sync(bucket, files, cache, delete):
     have = listing(bucket); up = []
     for rel, path in files.items():

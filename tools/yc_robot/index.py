@@ -3,7 +3,7 @@
 #   sync  — каждые 30 минут: если на GitHub изменились исходники (статьи, код, прайсы), взять их, собрать и выложить.
 # Рабочая копия сайта без фото — state.zip в закрытом бакете alipo-robot. Отчёт — https://alipo.ru/robot/status.json, его проверяет GitHub.
 import hashlib, io, json, os, re, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
-SRC = 'alipo-robot'; S3 = os.environ.get('S3_HOST', 'https://storage.yandexcloud.net'); GH = os.environ.get('GH_API', 'https://api.github.com'); RAW = os.environ.get('GH_RAW', 'https://raw.githubusercontent.com'); REPO = 'nezabudka-studio/alipo'; REF = os.environ.get('GH_REF', 'main'); W = os.environ.get('WORK', '/tmp') + '/w'  # каталог большой: рабочая папка на временном диске функции
+SRC = 'alipo-robot'; S3 = os.environ.get('S3_HOST', 'https://storage.yandexcloud.net'); GH = os.environ.get('GH_API', 'https://api.github.com'); RAW = os.environ.get('GH_RAW', 'https://raw.githubusercontent.com'); REPO = 'nezabudka-studio/alipo'; REF = os.environ.get('GH_REF', 'main'); W = '/tmp/w'
 SELF = ('cat.json', 'stock.json', 'meta.json', 'search.db.gz', 'sitemap.xml', 'yml.xml', 'google.xml', 'robots.txt')  # робот собирает их сам
 GEN = ('p/', 'c/', 'podborki/', 'stati/', 'img/', 'tools/me/', 'tools/yc_robot/')  # собираются роботом или ему не нужны
 def http(url, method='GET', data=None, h=None, tries=4):
