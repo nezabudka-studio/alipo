@@ -399,6 +399,9 @@ if KON: tool_page('konstruktor-rozetok', 'Конструктор розеток 
 if ELP: tool_page('elektroproekt', 'Соберите электропроект сами', 'Соберите электропроект дома сами: расчёт щита и кабеля | ALIPO',
     'Добавьте комнаты и технику: сайт разложит розетки и свет по линиям, подберёт кабель, автоматы и щит и посчитает стоимость материалов.',
     'Добавьте комнаты и технику. Сайт разложит всё по линиям, подберёт кабель, дифавтоматы и щит и посчитает стоимость материалов.', ELP[0])
+if ELP: tool_page('plan', 'Нарисуйте план помещения', 'Нарисовать план квартиры, дома, офиса или магазина с розетками | ALIPO',
+    'Бесплатная доска для плана: нарисуйте комнаты, двери и окна, поставьте розетки, свет и щит. Сайт посчитает кабель и материалы.',
+    'Нарисуйте квартиру, дом, офис или магазин: комнаты, двери, окна, розетки и свет. Сайт посчитает по рисунку кабель, автоматы и щит.', elektroproekt.plan(ROOT))
 
 # переадресация со старых мелких подразделов (GitHub Pages не умеет 301)
 nr = 0
@@ -450,7 +453,7 @@ open(os.path.join(ROOT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nDis
 # каталог-ссылки для главной (видимы поисковикам без JS)
 nav = '<nav id="seo-cats"><h2>Каталог</h2>' + ''.join(f'<p><a href="/c/{cslug[c]}/"><b>{E(c)}</b></a>: ' + ', '.join(f'<a href="/c/{sslug[(c,s)]}/">{E(s)}</a>' for s in (sorted(subs) if any(p.get('br') != 'HLT' for p in next(iter(subs.values()))) else sorted(sorted(subs, key=lambda x: -len(subs[x]))[:15])) if sslug[(c,s)] != cslug[c]) + '</p>' for c, subs in cats.items()) + '</nav>'
 nav = re.sub(r'^.*?</h2>', '', nav, flags=re.S); lines = {c: l for c, l in zip(cats, re.findall(r'<p>.*?</p>', nav, re.S))}
-nav = '<nav id="seo-cats"><h2>Каталог</h2>' + ''.join(f'<h3><a href="/c/{g["u"]}/">{E(g["n"])}</a></h3>' + ''.join(lines[c] for c in g['c'] if c in lines) for g in GR) + ('<h3><a href="/konstruktor-rozetok/">Конструктор розеток и выключателей</a></h3>' if KON else '') + ('<h3><a href="/elektroproekt/">Соберите электропроект сами</a></h3>' if ELP else '') + '<h3><a href="/podborki/">Подборки</a></h3><p>' + pb_links([(s, t) for s, t, v in PB]) + '</p><h3><a href="/stati/">Статьи</a></h3><p>' + ' · '.join(f'<a href="/stati/{a["slug"]}/">{E(a["title"])}</a>' for a in ART[:12]) + '</p></nav>'
+nav = '<nav id="seo-cats"><h2>Каталог</h2>' + ''.join(f'<h3><a href="/c/{g["u"]}/">{E(g["n"])}</a></h3>' + ''.join(lines[c] for c in g['c'] if c in lines) for g in GR) + ('<h3><a href="/konstruktor-rozetok/">Конструктор розеток и выключателей</a></h3>' if KON else '') + ('<h3><a href="/elektroproekt/">Соберите электропроект сами</a></h3><h3><a href="/plan/">Нарисуйте план помещения</a></h3>' if ELP else '') + '<h3><a href="/podborki/">Подборки</a></h3><p>' + pb_links([(s, t) for s, t, v in PB]) + '</p><h3><a href="/stati/">Статьи</a></h3><p>' + ' · '.join(f'<a href="/stati/{a["slug"]}/">{E(a["title"])}</a>' for a in ART[:12]) + '</p></nav>'
 ih = re.sub(r'<nav id="seo-cats">.*?</nav>', lambda m: nav, ih, flags=re.S); open(ip, 'w', encoding='utf-8').write(ih)
 p4 = os.path.join(ROOT, '404.html'); h4 = open(p4, encoding='utf-8').read()
 open(p4, 'w', encoding='utf-8').write(re.sub(r'<nav id="seo-cats">.*?</nav>', lambda m: nav.replace('<h2>Каталог</h2>', '<h2>Разделы каталога</h2>'), h4, flags=re.S))

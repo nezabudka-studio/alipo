@@ -25,3 +25,8 @@ def build(P, root):
     if any(k in bad for k in ('k15', 'k25', 'k6', 'k525', 'a10', 'd16', 'd32', 'd416')): return None  # без основы список был бы неполным
     t = open(os.path.join(root, 'tools', 'elektroproekt.html'), encoding='utf-8').read(); css = re.search(r'<style>.*?</style>', open(os.path.join(root, 'tools', 'konstruktor.html'), encoding='utf-8').read(), re.S)[0]
     return css + t.replace('/*DATA*/', json.dumps(D, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')), D
+
+def plan(root):  # доска для плана: комнаты и техника те же, что в электропроекте
+    e = open(os.path.join(root, 'tools', 'elektroproekt.html'), encoding='utf-8').read(); t = open(os.path.join(root, 'tools', 'plan.html'), encoding='utf-8').read()
+    qt = '\n'.join(re.search(r'^const %s=.*?\};$' % k if k == 'Q' else r'^const %s=.*?\};' % k, e, re.M)[0] for k in 'QT')
+    return t.replace('/*QT*/', qt)
