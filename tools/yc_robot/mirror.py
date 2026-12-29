@@ -18,6 +18,7 @@ else:
     if time.time() - calendar.timegm(time.strptime(s['time'], '%Y-%m-%dT%H:%M:%SZ')) > 20 * 3600: bad.append('Робот в Яндексе сегодня не запускался, последний раз: ' + s['time'])
     if s['error']: bad.append('Робот: ' + s['error'])
     if s['big']: bad.append('Цена изменилась больше чем вдвое, новая цена уже на сайте: ' + s['big'])
+    if s.get('prices'): bad.append('Ночные цены поставщиков не обновились, на сайте прошлые: ' + s['prices'])
     if s['held']: bad.append('Цена изменилась в 5 раз или больше, на сайте оставлена прежняя: ' + s['held'])
     try: y = json.loads(get('sync.json')); print(y)
     except OSError: y = {'error': ''}

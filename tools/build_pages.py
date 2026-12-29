@@ -12,8 +12,25 @@ def slug(s):
 
 def load(f):
     p = os.path.join(ROOT, f)
+    if os.path.exists(p + '.gz'):  # большие каталоги храним сжатыми
+        import gzip; return json.loads(gzip.decompress(open(p + '.gz', 'rb').read()))
     return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else []
 P = load('ww.json') + load('heat.json') + load('measure.json') + load('idn.json') + load('me.json') + load('hlt.json') + load('energy.json') + load('lussole.json') + load('dekomo.json') + load('rs.json')
+for _f in ('price_dk.json', 'price_rs.json'):  # свежие цены и остатки поставщиков (tools/yc_prices), кладёт робот
+    _p = os.path.join(ROOT, _f)
+    if not os.path.exists(_p): continue
+    _d = json.load(open(_p, encoding='utf-8'))['p']; _n = [0, 0, 0, 0]
+    for p in P:
+        v = _d.get(p['sku'])
+        if v is None:
+            if p.get('dk' if _f == 'price_dk.json' else 'rs') and p['q']: p['q'] = 0; _n[3] += 1  # поставщик о товаре молчит: под заказ
+            continue
+        p['q'] = v[1]
+        if v[0] is None: p['off'] = 1; _n[1] += 1
+        elif not p['price'] / 3 <= v[0] <= p['price'] * 3: _n[2] += 1; p['q'] = 0; print('цена изменилась больше чем втрое, не применена:', p['sku'], p['price'], v[0]) if _n[2] <= 20 else None
+        elif v[0] != p['price']: p['price'] = v[0]; _n[0] += 1
+    print(f'{_f}: новых цен {_n[0]}, сняты (розница не выше закупки) {_n[1]}, на проверку {_n[2]}, нет ответа {_n[3]}')
+P = [p for p in P if not p.get('off')]
 _s = set(); DUP = [p for p in P if p['sku'] in _s or _s.add(p['sku'])]  # повторы артикула в прайсах
 _i = {id(p) for p in DUP}; P = [p for p in P if id(p) not in _i]
 if DUP: print('дубли артикулов пропущены:', [p['sku'] for p in DUP])
@@ -147,7 +164,8 @@ def crumbs(items):
     return '<nav class="bc">' + ' › '.join(f'<a href="{u}">{E(n)}</a>' for n,u in items[:-1]) + f' › {E(items[-1][0])}</nav>', ld
 
 # lastmod в sitemap: новая дата только у страниц, чьё содержимое изменилось
-_sm = os.path.join(ROOT, 'sitemap.xml'); LM = dict(re.findall(r'<loc>([^<]+)</loc><lastmod>([^<]+)', open(_sm, encoding='utf-8').read())) if os.path.exists(_sm) else {}
+import glob; LM = {}
+for _sm in glob.glob(os.path.join(ROOT, 'sitemap*.xml')): LM.update(re.findall(r'<loc>([^<]+)</loc><lastmod>([^<]+)', open(_sm, encoding='utf-8').read())); os.remove(_sm)
 WAS = {}; CHG = set(); OUT = None
 if os.environ.get('PAGES_OUT'):  # сразу в хранилище Яндекса
     import yc_out as OUT; OUT.start()
@@ -376,12 +394,13 @@ for (c, s), olds in OLD.items():
         write(rel, f'<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>{E(s)} | ALIPO</title><link rel="canonical" href="{to}"><meta http-equiv="refresh" content="0; url={to}"></head><body><p>Подраздел переехал: <a href="{to}">{E(s)}</a></p></body></html>'); nr += 1
 for p in DUP:
     q = next(x for x in P if x['sku'] == p['sku']); to = f"{BASE}/p/{q['slug']}/"
+    if f"p/{q['slug']}-2" in MADE: continue
     write(f"p/{q['slug']}-2", f'<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>{E(q["name"])} | ALIPO</title><link rel="canonical" href="{to}"><meta http-equiv="refresh" content="0; url={to}"></head><body><a href="{to}">{E(q["name"])}</a></body></html>')
 print('redirects', nr)
 if OUT: OUT.finish()
 
 # облегчённый каталог для главной: один файл без ссылок на документы (они на /p/)
-DROP = {'dk', 'rs', 'pb', 'd0', 'u0', 'tn', 'sp', 'bc', 'br', 'man', 'm3d', 'det', 'src', 'art', 'url'}
+DROP = {'dk', 'rs', 'ref', 'off', 'pb', 'd0', 'u0', 'tn', 'sp', 'bc', 'br', 'man', 'm3d', 'det', 'src', 'art', 'url'}
 slim = []
 for p in P:
     d = {k: v for k, v in p.items() if k not in DROP and k != 'slug' and v not in (None, '')}
@@ -399,8 +418,13 @@ ih = re.sub(r'https?://alipo\.ru(?=/)', BASE, ih)  # canonical, og и JSON-LD г
 ih = re.sub(r'const GROUPS=.*', lambda m: 'const GROUPS=' + json.dumps([{k: v for k, v in g.items() if k not in ('d', 'q', 'u')} for g in GR], ensure_ascii=False, separators=(',', ':')) + ';', ih)
 open(os.path.join(ROOT, 'cat.json'), 'w', encoding='utf-8').write(json.dumps(slim, ensure_ascii=False, separators=(',', ':')))
 for f in ('dostavka.html', 'offer.html', 'privacy.html', 'about.html'): urls.append((BASE + '/' + f, '0.3'))
-open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    ''.join(f'<url><loc>{E(u)}</loc><lastmod>{TODAY if u in CHG or u == BASE + '/' else LM.get(E(u), TODAY)}</lastmod><priority>{pr}</priority></url>\n' for u, pr in urls) + '</urlset>\n')
+# в одной карте не больше 50 000 адресов: sitemap.xml — список карт sitemap-1.xml, sitemap-2.xml…
+SM = lambda f, body: open(os.path.join(ROOT, f), 'w', encoding='utf-8').write('<?xml version="1.0" encoding="UTF-8"?>\n' + body)
+urls.sort(key=lambda x: x[0].startswith(BASE + '/p/')); SMN = 0
+for i in range(0, len(urls), 40000):
+    SMN += 1; SM(f'sitemap-{SMN}.xml', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+        ''.join(f"<url><loc>{E(u)}</loc><lastmod>{TODAY if u in CHG or u == BASE + '/' else LM.get(E(u), TODAY)}</lastmod><priority>{pr}</priority></url>\n" for u, pr in urls[i:i + 40000]) + '</urlset>\n')
+SM('sitemap.xml', '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<sitemap><loc>{BASE}/sitemap-{i}.xml</loc><lastmod>{TODAY}</lastmod></sitemap>\n' for i in range(1, SMN + 1)) + '</sitemapindex>\n')
 open(os.path.join(ROOT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nDisallow: /tools/\n\nSitemap: {BASE}/sitemap.xml\n')
 
 # каталог-ссылки для главной (видимы поисковикам без JS)

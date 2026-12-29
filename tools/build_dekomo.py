@@ -1,8 +1,8 @@
-# Dekomo: светильники. Файл из кабинета (https://www.dekomo.ru/terms/skachat-kontent/, CSV) -> dekomo.json + tools/dek_src.json (фото)
+# Dekomo: светильники. Файл из кабинета (https://www.dekomo.ru/terms/skachat-kontent/, CSV) -> dekomo.json.gz
 # python tools/build_dekomo.py <файл.csv> [ещё.csv …]
 # Цена = МРЦ (решение владельца 28.12.2026: продаём по МРЦ, ниже нельзя). «Закупочная цена» нигде не выводится.
 # Остатки пока не обновляются каждый день, поэтому все товары «Под заказ» (q=0). Фото: tools/dek_media.py -> img/<АРТИКУЛ>/, tools/dek_media.json
-import collections, csv, json, os, re, sys
+import collections, csv, gzip, json, os, re, sys
 csv.field_size_limit(10**9)
 T = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(T); sys.path.insert(0, T); from dek_cats import classify
 LIGHT = ('Люстры', 'Подвесные светильники', 'Потолочные светильники и споты', 'Бра и подсветка', 'Торшеры и настольные лампы')
@@ -27,6 +27,7 @@ for f in [a for a in sys.argv[1:] if not a.startswith('--')]:
         seen.add(r['Артикул'])
         if price <= 0: skip['нет цены'] += 1; continue
         cat, sub = classify(kind, r['Запись типов'], r['Место размещения']); sub = sub[0].upper() + sub[1:]
+        sub = re.sub(r'\b([TX])-образ', lambda m: {'T': 'Т', 'X': 'Х'}[m[1]] + '-образ', sub)  # латинские T и X в названиях подразделов
         if cat == 'Розетки и выключатели': sub = next((b for a, b in ELS if kind.lower().startswith(a)), 'Накладки и механизмы')
         br, art, ser = r['Бренд'], r['Артикул поставщика'], r['Серия']
         if not ser or ser.lower() in art.lower() or re.search(r'\d', ser): ser = ''
@@ -81,6 +82,5 @@ if os.path.exists(mp):
     for d in P:
         if N.get(d['sku']): d['ph'] = N[d['sku']]
     P = [d for d in P if d.get('ph')]
-json.dump(P, open(os.path.join(R, 'dekomo.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-json.dump(SRC, open(os.path.join(T, 'dek_src.json'), 'w'), indent=0)
+open(os.path.join(R, 'dekomo.json.gz'), 'wb').write(gzip.compress(json.dumps(P, ensure_ascii=False, separators=(',', ':')).encode(), 9, mtime=0))
 print(len(P), collections.Counter(p['cat'] for p in P), 'подразделов', len({(p['cat'], p['sub']) for p in P}), 'пропущены', dict(skip), 'с фото', sum('ph' in p for p in P), 'снимков', sum(map(len, SRC.values())))

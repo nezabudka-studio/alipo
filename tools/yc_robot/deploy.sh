@@ -31,7 +31,7 @@ P
 fi
 SA=$(yc iam service-account get $N --format json | jq -r .id)
 rm -rf /tmp/fn && mkdir /tmp/fn && cp "$D/index.py" /tmp/fn/
-yc serverless function version create --function-name $N --runtime python312 --entrypoint index.handler --memory 2048m --execution-timeout 900s --environment GH_REF=$REF --source-path /tmp/fn --service-account-id $SA --format json | jq -c '{id,status}'
+yc serverless function version create --function-name $N --runtime python312 --entrypoint index.handler --memory 4096m --execution-timeout 3600s --mount type=ephemeral-disk,mount-point=work,size=5GB --environment GH_REF=$REF,WORK=/function/storage/work --source-path /tmp/fn --service-account-id $SA --format json | jq -c '{id,status}'
 if [ "$1" = init ]; then
   T() { yc serverless trigger get $1 >/dev/null 2>&1 || yc serverless trigger create timer --name $1 --cron-expression "$2" --payload $3 --invoke-function-name $N --invoke-function-service-account-id $SA --format json | jq -c '{name,status}'; }
   T alipo-stock '5 4 ? * * *' stock   # 07:05 по Москве

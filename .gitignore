@@ -2,3 +2,5 @@ tools/*.log
 tools/*.err
 
 tools/me/
+
+__pycache__/
