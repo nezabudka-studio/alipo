@@ -44,7 +44,7 @@ def rs(tok, dk):
 def dekomo(tok):
     P = items(tok, 'dekomo.json.gz'); K = {p['sku'][3:] if p['sku'].startswith('DK-') else p['sku']: p['sku'] for p in P}; C = list(K); R = {}
     for i in range(0, len(C), 50):
-        d, _ = call(DK, urllib.parse.urlencode([('TOKEN', os.environ['DEKOMO_TOKEN']), ('ACTION', 'remains')] + [('ITEMS[]', c) for c in C[i:i + 50]]).encode())
+        d, _ = call(DK, json.dumps({'TOKEN': os.environ['DEKOMO_TOKEN'].strip(), 'ACTION': 'remains', 'ITEMS': C[i:i + 50]}).encode(), {'Content-Type': 'application/json'})  # только JSON: обычную форму их сервер не разбирает
         d = {k.lower(): v for k, v in (d or {}).items()}
         if str(d.get('status', '')).lower() != 'ok': raise Stop('Dekomo: ' + str(d.get('status'))[:150])
         for a, x in (d.get('items') or {}).items():
