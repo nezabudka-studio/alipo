@@ -1,0 +1,27 @@
+# Раздел «Соберите электропроект сами» /elektroproekt/: комнаты и техника -> линии, кабель, автоматы, щит, список с ценами.
+# Цены и наличие берутся из каталога на каждой сборке. Правила подбора — в tools/elektroproekt.html (переменная RULES в комментарии).
+import json, os, re
+ART = {  # что нужно: артикулы производителя по порядку предпочтения
+ 'k15': ['УТ000028397', '1503040101', 'УТ000028390'], 'k25': ['УТ000028398', '1503050101', 'УТ000028391'], 'k6': ['УТ000028400', '1503070101', 'УТ000028393'], 'k525': ['УТ000028408', '1505050101'],
+ 'a10': ['MVA20-1-010-C', 'mcb4729-1-10C'], 'd10': ['MAD22-5-010-C-30'], 'd16': ['MAD22-5-016-C-30'], 'd25': ['MAD22-5-025-C-30'], 'd32': ['MAD22-5-032-C-30'], 'd416': ['MAD22-6-016-C-30'],
+ **{f'v1{a}': [f'MVA20-2-0{a}-C'] for a in (25, 32, 40, 50, 63)}, **{f'v3{a}': [f'MVA20-3-0{a}-C'] for a in (16, 20, 25, 32, 40, 50, 63)},
+ **{f'n{m}': [f'MKP12-N-{m}-41-G', f'MKP12-N-{m}-40-10', f'MKP12-N-{m}-40-05', f'TF5-KP12-N-{m}-41-K01-K03'] for m in (12, 18, 24, 36, 54)}, **{f'w{m}': [f'MKP12-V-{m}-41-G', f'MKP12-V-{m}-40-10', f'MKP12-V-{m}-40-05', f'TF5-KP12-V-{m}-41-K01-K03'] for m in (12, 18, 24, 36, 54)}}
+RX = {'k15': r'^кабель.*ввгнг\(а\)-ls 3х1\.5', 'k25': r'^кабель.*ввгнг\(а\)-ls 3х2\.5', 'k6': r'^кабель.*ввг-?п?нг\(а\)-ls 3х6 ', 'k525': r'^кабель.*ввгнг\(а\)-ls 5х2\.5'}
+CHECK = {'a10': r'1п c 10а', 'd10': r'c 10а 30ма', 'd16': r'c 16а 30ма тип a', 'd25': r'c 25а 30ма тип a', 'd32': r'c 32а 30ма тип a', 'd416': r'4п.*c 16а 30ма', **RX}  # защита от чужого артикула
+from konstruktor import lvl
+def build(P, root):
+    A = {}
+    for p in P:
+        if p['sku'].startswith('RS-'): A.setdefault(p.get('art', ''), p)
+    D = {}; bad = []
+    for k, arts in ART.items():
+        need = 100 if k[0] == 'k' else 3; ok = lambda p: k not in CHECK or re.search(CHECK[k], p['name'].lower().replace('ё', 'е'))
+        L = [A[a] for a in arts if a in A and ok(A[a])]
+        if k in RX: L += sorted((p for p in P if p.get('unit') == 'м' and re.search(RX[k], p['name'].lower())), key=lambda p: p['price'])
+        p = next((p for p in L if (p.get('q') or 0) >= need), None) or (L[0] if L else None)
+        if not p: bad.append(k); continue
+        D[k] = {'s': p['sku'], 'n': re.sub(r'\s+', ' ', p['name']), 'p': p['price'], 'q': lvl(p.get('q')), 'u': p['slug']}
+    print('электропроект: позиций', len(D), 'нет:', bad)
+    if any(k in bad for k in ('k15', 'k25', 'k6', 'k525', 'a10', 'd16', 'd32', 'd416')): return None  # без основы список был бы неполным
+    t = open(os.path.join(root, 'tools', 'elektroproekt.html'), encoding='utf-8').read(); css = re.search(r'<style>.*?</style>', open(os.path.join(root, 'tools', 'konstruktor.html'), encoding='utf-8').read(), re.S)[0]
+    return css + t.replace('/*DATA*/', json.dumps(D, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')), D
