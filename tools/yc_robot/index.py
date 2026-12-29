@@ -48,7 +48,7 @@ def main(mode, tok):
         p = os.path.join(W, k); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'wb').write(d)
     for k in gone: os.remove(os.path.join(W, k))
     for f in ('price_dk.json', 'price_rs.json'):  # ночные цены поставщиков (tools/yc_prices)
-        try: open(os.path.join(W, f), 'wb').write(s3('GET', SRC, f, tok))
+        try: d = s3('GET', SRC, f, tok); open(os.path.join(W, f), 'wb').write(d)
         except urllib.error.HTTPError as e:
             if e.code != 404: raise
         else:
