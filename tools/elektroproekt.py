@@ -9,6 +9,12 @@ ART = {  # что нужно: артикулы производителя по �
 RX = {'k15': r'^кабель.*ввгнг\(а\)-ls 3х1\.5', 'k25': r'^кабель.*ввгнг\(а\)-ls 3х2\.5', 'k6': r'^кабель.*ввг-?п?нг\(а\)-ls 3х6 ', 'k525': r'^кабель.*ввгнг\(а\)-ls 5х2\.5'}
 CHECK = {'a10': r'1п c 10а', 'd10': r'c 10а 30ма', 'd16': r'c 16а 30ма тип a', 'd25': r'c 25а 30ма тип a', 'd32': r'c 32а 30ма тип a', 'd416': r'4п.*c 16а 30ма', **RX}  # защита от чужого артикула
 from konstruktor import lvl
+def mats(P):  # нагревательные маты 150 Вт/м² по возрастанию площади (TOKOV ELECTRIC, без терморегулятора)
+    L = []
+    for p in P:
+        m = re.search(r'^Комплект "Теплый пол" \(мат\) 150Вт/кв\.м ([\d.]+)кв\.м TOKOV', p['name'])
+        if m: L.append({'s': p['sku'], 'n': re.sub(r'\s+', ' ', p['name']), 'p': p['price'], 'q': lvl(p.get('q')), 'u': p['slug'], 'a': p.get('art') or '', 'm': float(m[1])})
+    return sorted(L, key=lambda x: x['m'])
 def build(P, root):
     A = {}
     for p in P:
@@ -24,15 +30,17 @@ def build(P, root):
     print('электропроект: позиций', len(D), 'нет:', bad)
     if any(k in bad for k in ('k15', 'k25', 'k6', 'k525', 'a10', 'd16', 'd32', 'd416')): return None  # без основы список был бы неполным
     t = open(os.path.join(root, 'tools', 'elektroproekt.html'), encoding='utf-8').read(); css = re.search(r'<style>.*?</style>', open(os.path.join(root, 'tools', 'konstruktor.html'), encoding='utf-8').read(), re.S)[0]
-    return css + t.replace('/*DATA*/', json.dumps(D, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')), D
+    D2 = {**D, '_mat': mats(P)}
+    return css + t.replace('/*DATA*/', json.dumps(D, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')), D2
 
 def plan(root, D, K=None):  # доска для плана: комнаты и техника те же, что в электропроекте
     e = open(os.path.join(root, 'tools', 'elektroproekt.html'), encoding='utf-8').read(); t = open(os.path.join(root, 'tools', 'plan.html'), encoding='utf-8').read()
     qt = '\n'.join(re.search(r'^const %s=.*?\};$' % k if k == 'Q' else r'^const %s=.*?\};' % k, e, re.M)[0] for k in 'QT')
-    calc = re.search(r'/\* РАСЧЁТ.*?\*/\n(.*?)/\* КОНЕЦ РАСЧЁТА \*/', e, re.S)[1]; D = dict(D)
+    calc = re.search(r'/\* РАСЧЁТ.*?\*/\n(.*?)/\* КОНЕЦ РАСЧЁТА \*/', e, re.S)[1]; D = dict(D); M = D.pop('_mat', [])
     s = next((c['t'] for x in (K or {}).get('s', []) if x['id'] == 'atlas' for c in x['c'] if c['n'] == 'Белый'), {})  # розетки для спецификации: белый AtlasDesign
     D.update({k: s[k] for k in ('sock', 'sw1', 'sw2', 'sw3', 'f1', 'f2', 'f3', 'f4', 'f5') if k in s})
     if (K or {}).get('box', {}).get('st'): D['box'] = K['box']['st']
-    D = {k: {x: v.get(x, '') for x in 'snpqua'} for k, v in D.items()}
+    if (K or {}).get('solo'): D['term'] = K['solo']
+    D = {k: {x: v.get(x, '') for x in 'snpqua'} for k, v in D.items()}; D['mat'] = M
     js = open(os.path.join(root, 'tools', 'plan_sheets.js'), encoding='utf-8').read()
     return t.replace('/*QT*/', qt).replace('/*SHEETS*/', js.replace('/*CALC*/', calc).replace('/*DATA*/', json.dumps(D, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')))
