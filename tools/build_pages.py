@@ -63,6 +63,7 @@ for p in P:
 from descr import describe, USE
 for p in P: p['d0'] = p.get('desc'); p['desc'] = describe(p, BRAND(p)) or None
 # короткое уникальное имя для title: длиннее 60 знаков — обрезаем по слову, артикул сохраняем
+MART = lambda p: str(p['art']) if (p.get('rs') or p.get('dk')) and p.get('art') else p['sku']  # что видит покупатель: артикул производителя; sku (RS-…, NN_…) — наш внутренний ключ для цен, фото и корзины
 def tname(p):
     n = re.sub(r'\s+', ' ', p['name']).strip()
     if p.get('br') == 'Energy' and len(n) > 60: n = re.sub(r' (электрический|водяной)(?= Energy)| RAL \d+', '', n)
@@ -81,7 +82,8 @@ TN = {}
 for p in P: p['tn'] = tname(p); TN.setdefault(p['tn'], []).append(p)
 for n, v in TN.items():
     if len(v) > 1:
-        for p in v: p['tn'] = f"{n[:48].rsplit(' ', 1)[0] if len(n) > 48 else n}, арт. {p['sku']}"
+        one = len({MART(p) for p in v}) == len(v)
+        for p in v: p['tn'] = f"{n[:48].rsplit(' ', 1)[0] if len(n) > 48 else n}, арт. {MART(p) if one else p['sku']}"
 # та же модель в других цветах: W&W — артикул без цветового хвоста
 MODEL = {}
 def model(p):
@@ -219,7 +221,7 @@ for p in P:
     avail = None if p.get('q') is None else p['q'] > 0
     imgs = [f"https://img.alipo.ru/{p['sku']}/{i}.jpg" for i in range(1, p['ph']+1)] if p.get('ph') else ([p['img']] if p.get('img') else [])
     thin = not imgs and not p.get('d0') and bool(p.get('rs'))  # без фото и описания: в поиск не отдаём, пока карточка пустая
-    rows = [('Артикул', p['sku']), ('Бренд', BRAND(p)), ('Коллекция', p.get('col')), ('Материал', p.get('mat')), ('Цвет', p.get('color')),
+    rows = [('Артикул', MART(p)), ('Бренд', BRAND(p)), ('Коллекция', p.get('col')), ('Материал', p.get('mat')), ('Цвет', p.get('color')),
             ('Поверхность', p.get('surf')), ('Монтаж', p.get('mount')), ('Гарантия', p.get('war')), ('Страна', p.get('country'))] + [tuple(r) for r in p.get('sp', [])]
     spec = ''.join(f'<tr><td>{a}</td><td>{E(b)}</td></tr>' for a, b in rows if b)
     stock = '' if avail is None else (f'<p class="ok">● В наличии{", осталось мало" if p["q"] <= 3 else ""}</p>' if avail else '<p class="no">● Под заказ — срок уточнит менеджер</p>')
@@ -409,6 +411,7 @@ for p in P:
     if p.get('ph'): d.pop('img', None)
     if BRAND(p): d['br'] = BRAND(p)
     if p.get('q') is not None: d['q'] = 0 if p['q'] <= 0 else 1 if p['q'] <= 3 else 9  # 0 — под заказ, 1 — мало, 9 — есть; точное число на сайте не показываем
+    if MART(p) != p['sku']: d['a'] = MART(p)
     d['u'] = p['slug']; slim.append(d)
 import build_search; build_search.build(ROOT, slim, P)
 open(os.path.join(ROOT, 'stock.json'), 'w', encoding='utf-8').write(json.dumps({p['sku']: p['q'] for p in P if p.get('q') is not None}, ensure_ascii=False, separators=(',', ':')))
@@ -457,12 +460,12 @@ for p in P:
     im = img(p, True); b = BRAND(p)
     yml.append(f'<offer id="{E(p["sku"])}" available="{"true" if av else "false"}"><url>{p["url"]}</url><price>{p["price"]}</price>' + (f'<oldprice>{p["old"]}</oldprice>' if p.get('old') else '') +
                f'<currencyId>RUR</currencyId><categoryId>{sid.get((c, s), cid[c])}</categoryId>' + (f'<picture>{E(im)}</picture>' if im else '') +
-               f'<name>{E(p["name"])}</name>' + (f'<vendor>{E(b)}</vendor>' if b else '') + f'<vendorCode>{E(p["sku"])}</vendorCode>' + (f'<barcode>{p["bc"]}</barcode>' if p.get('bc') else '') +
+               f'<name>{E(p["name"])}</name>' + (f'<vendor>{E(b)}</vendor>' if b else '') + f'<vendorCode>{E(MART(p))}</vendorCode>' + (f'<barcode>{p["bc"]}</barcode>' if p.get('bc') else '') +
                (f'<description>{E(p["desc"])}</description>' if p.get('desc') else '') + '</offer>')
     if im:
         g.append(f'<item><g:id>{E(p["sku"])}</g:id><g:title>{E(p["name"][:150])}</g:title><g:description>{E(p.get("desc") or p["name"])}</g:description><g:link>{p["url"]}</g:link><g:image_link>{E(im)}</g:image_link>' +
                  f'<g:availability>{"in_stock" if av else "backorder"}</g:availability><g:price>{p["price"]} RUB</g:price><g:condition>new</g:condition>' +
-                 (f'<g:brand>{E(b)}</g:brand>' if b else '<g:identifier_exists>no</g:identifier_exists>') + f'<g:mpn>{E(p["sku"])}</g:mpn><g:product_type>{E(c)} &gt; {E(s)}</g:product_type></item>')
+                 (f'<g:brand>{E(b)}</g:brand>' if b else '<g:identifier_exists>no</g:identifier_exists>') + f'<g:mpn>{E(MART(p))}</g:mpn><g:product_type>{E(c)} &gt; {E(s)}</g:product_type></item>')
 yml.append('</offers></shop></yml_catalog>\n'); g.append('</channel></rss>\n')
 packed('yml.xml', yml)
 packed('google.xml', g)
