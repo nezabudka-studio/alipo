@@ -86,14 +86,14 @@ function calc(){let P=null,pf=0;S.f.forEach((f,i)=>f.i.forEach(o=>{if(o.k=="pane
 const terms=f=>{const M_=new Map,L=f.i.filter(o=>o.k=="term");for(const o of f.i)if(o.k=="fl"&&L.length){L.sort((a,b)=>mh(o,a)-mh(o,b));M_.set(o,L.shift())}return M_};
 /* маты под зону: самый большой, который в неё помещается; зону больше 14 м² делим поровну */
 const matsOf=o=>{const L=PD.mat||[],a=o.w*o.h/1e4;if(!L.length)return[];const n=Math.ceil(a/(L[L.length-1].m+.3)),t=a/n,m=[...L].reverse().find(x=>x.m<=t+.03);return m?Array(n).fill(m):[]};
-/* самый большой свободный прямоугольник комнаты: 10 см от стен, мебели и техники */
-function freeRect(f,ri){const p=f.r[ri].p,b=bb(p),nx=Math.floor((b[2]-b[0])/10),ny=Math.floor((b[3]-b[1])/10);if(nx>400||ny>400)return null;const E_=edges(p),O=f.i.filter(o=>o.k=="box"||isAp(o.k)&&!["ac","boil","gas"].includes(o.k)).map(o=>{const s=o.k!="box"&&ang(o,f)%180;return[o.x-(s?o.h:o.w)/2-10,o.y-(s?o.w:o.h)/2-10,o.x+(s?o.h:o.w)/2+10,o.y+(s?o.w:o.h)/2+10]});
- const H_=Array(nx+1).fill(0);let best=null;for(let j=0;j<ny;j++){const y=b[1]+j*10+5;for(let i=0;i<nx;i++){const x=b[0]+i*10+5;H_[i]=pip(p,x,y)&&!O.some(r=>x>r[0]&&x<r[2]&&y>r[1]&&y<r[3])&&E_.every(([a,c])=>proj(a,c,x,y).d>17)?H_[i]+1:0}
-  const st=[];for(let i=0;i<=nx;i++){let s=i;while(st.length&&st[st.length-1][1]>=H_[i]){const[k,h]=st.pop();s=k;const w=i-k;if(w>=5&&h>=5&&(!best||w*h>best.a))best={a:w*h,x:b[0]+k*10+w*5,y:b[1]+(j+1)*10-h*5,w:w*10,h:h*10}}st.push([s,H_[i]])}}
+/* самый большой свободный прямоугольник комнаты: 5 см от стен (стена 6 см от оси), мебели и техники; шаг 5 см */
+function freeRect(f,ri){const p=f.r[ri].p,b=bb(p),nx=Math.floor((b[2]-b[0])/5),ny=Math.floor((b[3]-b[1])/5);if(nx*ny>4e5)return null;const E_=edges(p),O=f.i.filter(o=>o.k=="box"||isAp(o.k)&&!["ac","boil","gas"].includes(o.k)).map(o=>{const s=o.k!="box"&&ang(o,f)%180;return[o.x-(s?o.h:o.w)/2-5,o.y-(s?o.w:o.h)/2-5,o.x+(s?o.h:o.w)/2+5,o.y+(s?o.w:o.h)/2+5]});
+ const H_=Array(nx+1).fill(0);let best=null;for(let j=0;j<ny;j++){const y=b[1]+j*5+2.5;for(let i=0;i<nx;i++){const x=b[0]+i*5+2.5;H_[i]=pip(p,x,y)&&!O.some(r=>x>r[0]&&x<r[2]&&y>r[1]&&y<r[3])&&E_.every(([a,c])=>proj(a,c,x,y).d>11)?H_[i]+1:0}
+  const st=[];for(let i=0;i<=nx;i++){let s=i;while(st.length&&st[st.length-1][1]>=H_[i]){const[k,h]=st.pop();s=k;const w=i-k;if(w>=10&&h>=10&&(!best||w*h>best.a))best={a:w*h,x:b[0]+k*5+w*2.5,y:b[1]+(j+1)*5-h*2.5,w:w*5,h:h*5}}st.push([s,H_[i]])}}
  return best}
 /* терморегулятор у двери; из ванной выносим его в соседнюю комнату */
 function addTerm(f,ri,z){if(f.i.filter(o=>o.k=="term").length>=f.i.filter(o=>o.k=="fl").length)return;const r=f.r[ri];if(!r){f.i.push({k:"term",x:z.x,y:z.y});return}const d=f.i.find(o=>o.k=="door"&&near([r.p],o.x,o.y).d<8);let o=null;if(d&&T[r.t][5]){const q=at(r.p,along(r.p,d.x,d.y)),x=d.x-q.n[0]*12,y=d.y-q.n[1]*12,j=roomAt(f,x,y);if(j>=0&&j!=ri)o=spot(f,f.r[j].p,along(f.r[j].p,x,y)+d.w/2+50,34,12,0,0,150)}f.i.push({k:"term",...(o||spot(f,r.p,d?along(r.p,d.x,d.y)+d.w/2+50:60,34,12,0,0,150))})}
-function addFloor(f,ri){const q=freeRect(f,ri);if(!q||q.w*q.h<7500)return false;const o={k:"fl",x:q.x,y:q.y,w:q.w,h:q.h};f.i.push(o);addTerm(f,ri,o);return o}
+function addFloor(f,ri){const q=freeRect(f,ri);if(!q||q.w*q.h<7200)return false;const o={k:"fl",x:q.x,y:q.y,w:q.w,h:q.h};f.i.push(o);addTerm(f,ri,o);return o}
 function delFloor(f,o){const t=terms(f).get(o);f.i=f.i.filter(x=>x!==o&&x!==t)}
 /* ---------- рисование ---------- */
 const TX=(x,y,s,t,o="")=>`<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" font-family="Inter,Arial,sans-serif" fill="#0E2230" ${o}>${t}</text>`;
