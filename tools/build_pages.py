@@ -129,7 +129,7 @@ GNAV = '<nav class="gn"><div class="w">' + ''.join(f'<a href="/c/{g["u"]}/">{E(g
 def gpath(c):  # крошка главного раздела
     g = G_OF[c]; return [(g['n'], f"/c/{g['u']}/")] if len(g['c']) > 1 else []
 
-CSS = """@media(max-width:480px){header .ml{display:none}}body{margin:0;font:16px/1.5 'Manrope','Segoe UI',Roboto,Arial,sans-serif;background:#F4F7F7;color:#0E2230}a{color:#007F7A}
+CSS = """body{margin:0;font:16px/1.5 'Manrope','Segoe UI',Roboto,Arial,sans-serif;background:#F4F7F7;color:#0E2230}a{color:#007F7A}
 header{background:#007F7A;color:#fff}header .w{display:flex;align-items:center;gap:16px;height:60px}header a{color:#fff;text-decoration:none}.logo{display:flex;align-items:center}
 .w{max-width:1100px;margin:0 auto;padding:0 16px}.bc{font-size:14px;color:#5d6675;margin:16px 0}.bc a{color:#5d6675}
 .card{background:#fff;border:1px solid #e3e6eb;border-radius:10px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
@@ -158,7 +158,7 @@ def page(title, desc, canon, body, ld, ogimg=None, ogtype="website", thin=False)
 {'<meta name="robots" content="noindex,follow">' if thin else ''}<title>{E(title)}</title><meta name="description" content="{E(desc)}"><link rel="canonical" href="{canon}">
 <meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{canon}"><meta property="og:site_name" content="ALIPO">{og}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>{CSS}</style>{METRIKA}<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script></head><body>
-<header><div class="w"><a class="logo" href="/" aria-label="ALIPO"><img src="/logo-white.svg" alt="ALIPO" height="34"></a><a href="/">Каталог</a><a href="/plan/">Электропроект</a><a class="ml" href="mailto:info@alipo.ru" style="margin-left:auto">info@alipo.ru</a></div></header>{GNAV}
+<header><div class="w"><a class="logo" href="/" aria-label="ALIPO"><img src="/logo-white.svg" alt="ALIPO" height="34"></a><a href="/">Каталог</a><a href="mailto:info@alipo.ru" style="margin-left:auto">info@alipo.ru</a></div></header>{GNAV}
 <div class="w">{body}</div><footer><div class="w">ALIPO — сантехника, светильники, электротехника, обогрев труб, инструмент, дорожное оборудование. <a href="/">Каталог</a> · <a href="/dostavka.html">Доставка и оплата</a> · <a href="/about.html">О компании</a> · <a href="/offer.html">Оферта</a> · <a href="/privacy.html">Конфиденциальность</a> · <a href="mailto:info@alipo.ru">info@alipo.ru</a></div></footer><script defer src="/chat.js"></script></body></html>"""
 
 def crumbs(items):
