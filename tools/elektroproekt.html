@@ -49,7 +49,7 @@ function calc(){const L=[],W=[],r=S.r,wet=x=>T[x.t][5],nm=g=>[...new Set(g.map(y
  for(const x of r)if(x.d>30)W.push(`${E(x.n)}: до щита ${x.d} м. На такой длине может понадобиться кабель толще.`);
  for(const x of r)if(x.t=="k"&&x.s<4)W.push(`${E(x.n)}: по нормам на кухне нужно не меньше четырёх розеток.`);
  if(r.some(x=>"fzc".includes(x.t)))W.push("Помещение коммерческое. Для него обычно нужен проект от проектной организации, и требования к кабелю там строже. Используйте расчёт как задание для неё.");
- const used=(S.f==3?3:2)+L.reduce((a,x)=>a+x.mod,0),box=[12,18,24,36,54].find(m=>m>=used*1.25),B=[];
+ const used=(S.f==3?3:2)+(S.pm||0)+L.reduce((a,x)=>a+x.mod,0),box=[12,18,24,36,54].find(m=>m>=(used-(S.pm||0))*1.25+(S.pm||0)),B=[];
  const cab={k15:"Кабель 3×1,5 для света",k25:"Кабель 3×2,5 для розеток и техники",k6:"Кабель 3×6 для плиты",k525:"Кабель 5×2,5 для трёхфазной плиты"},dif={d10:"Дифавтомат 10 А",d16:"Дифавтомат 16 А",d25:"Дифавтомат 25 А",d32:"Дифавтомат 32 А",d416:"Дифавтомат 16 А, трёхфазный"};
  if(L.length){B.push(["v"+S.f+S.a,"Вводной автомат "+S.a+" А",1]);for(const k in dif){const q=L.filter(x=>x.d==k).length;if(q)B.push([k,dif[k],q])}if(box)B.push([S.b+box,"Щит на "+box+" модулей",1]);else W.push("Нужен щит больше чем на 54 модуля. Напишите нам на info@alipo.ru, подберём.");for(const k in cab){const q=L.filter(x=>x.k==k).reduce((a,x)=>a+x.len,0);if(q)B.push([k,cab[k],q])}}
  const I=B.filter(x=>D[x[0]]).map(([k,n,q])=>[D[k],n,q,k[0]=="k"]);for(const x of B)if(!D[x[0]])W.push(x[1]+": сейчас нет в каталоге, подберём замену.");
