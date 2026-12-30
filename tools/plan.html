@@ -320,8 +320,10 @@ document.addEventListener("change",e=>{const t=e.target;if(t.id=="pWl"){S.f[0].w
  if(sel.r!=null){const r=f.r[sel.r];if(k=="wl"){if(t.value)r.wl=t.value;else delete r.wl}else if(k=="t"){const old=T[r.t][0];r.t=t.value;if(r.n.replace(/ \d+$/,"")==old)r.n=mkRoom(r.t,[]).n.replace(/ (\d+)$/,(m,d)=>d>2?" "+(d-1):"")}else if(k=="n")r.n=t.value.trim()||T[r.t][0];else{const v=num(),b=bb(r.p),L=bind(sel.r),i=k=="rw"?0:1;if(v)r.p=r.p.map(a=>{const c=[...a];if(c[i]==b[i+2])c[i]=b[i]+v;return c});rebind(sel.r,L)}}
  else{const o=f.i[sel.i];if(k=="sw")o.a=(o.a&1)|(t.value=="1"?2:0);else if(k=="wl"){if(t.value)o.wl=t.value;else delete o.wl}else if(k=="mt")setMat(f,o,+t.value);else if(k=="m"){o.m[+t.dataset.i]=t.value;fk(o)}else if(k=="n")o.n=t.value.trim();else{const v=num();if(v){o[k]=v;if(o.k=="fl")delete o.mt;if(isAp(o.k))Object.assign(o,place(f,o.k,o.x,o.y,o))}}}commit()});
 new ResizeObserver(()=>paint()).observe(B);
-async function start(first){const h=location.hash.slice(1);let ok=false,bad="";if(!first&&!h)return;if(/^[zp][\w-]{10,30000}$/.test(h))try{S=await dec(h);ok=true;history.replaceState(null,"",location.pathname)}catch(e){bad="Ссылка на план повреждена. Открыт прежний план."}
- if(!ok)try{const j=localStorage.getItem("alipo_plan");if(j){S=clean(JSON.parse(j));ok=true}}catch(e){}if(!ok)demo("flat");sel=null;show("draw");commit();fit();if(bad)say(bad);if(ID.test(h)){history.replaceState(null,"",location.pathname);open1(h)}}
+async function start(first){const h=location.hash.slice(1),kn=h=="umnyy-dom";let ok=false,bad="";if(!first&&!h)return;if(/^[zp][\w-]{10,30000}$/.test(h))try{S=await dec(h);ok=true;history.replaceState(null,"",location.pathname)}catch(e){bad="Ссылка на план повреждена. Открыт прежний план."}
+ if(!ok)try{const j=localStorage.getItem("alipo_plan");if(j){S=clean(JSON.parse(j));ok=true}}catch(e){}if(!ok)demo("flat");sel=null;show("draw");commit();fit();if(bad)say(bad);if(ID.test(h)){history.replaceState(null,"",location.pathname);open1(h)}
+ /* ссылка с главной «Рассчитать умный дом»; в чужой готовый рисунок KNX сам не включаем */
+ if(kn){history.replaceState(null,"",location.pathname);show("knx");const b=!ok&&document.querySelector('#pJ [data-kx="on"]');if(b)b.click()}}
 addEventListener("hashchange",()=>start());start(1)})();
 </script>
 <div class="pf"><h2>Как сделать электропроект самому</h2>
