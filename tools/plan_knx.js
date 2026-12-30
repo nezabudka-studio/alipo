@@ -25,8 +25,9 @@ function knx(){if(!kxOn())return null;const K=kx(),c=calc(),rel=[],cur=[],inp=[]
  let kl=0;if(K.sw=="b")for(const u of c.R)for(const o of u.sw)kl+=(c.P?mh(c.P,o)/100:T[u.t][4])+3+3*A(u.fi-c.pf);
  const m=Math.ceil((len_+kl)*1.1);add(30006,Math.ceil(m/100));
  let ma=0,mod=0,dev=0;for(const id in q){const k=KM[id];if(k){ma+=k[1]*q[id];mod+=k[0]*q[id];if(id!=10005)dev+=q[id]}}
- const box=[12,18,24,36,54,72].find(x=>x>=mod*1.2),items=Object.keys(q).filter(i=>q[i]&&KN[i]).map(i=>({k:"knx",id:i,n:KT[i]||"",q:q[i],u:"шт.",x:KN[i]}));
- return{rel,cur,inp,bus,oth,R:R_,J:J_,I:I_,m,ma:Math.ceil(ma),mod,box,dev,items,thN,thW,c,sum:items.reduce((a,i)=>a+i.x.p*i.q,0)}}
+ const nl=project().L.filter(x=>x.c=="l"||x.e=="fl"||x.c=="k").length,kk=prOn("n")?{mod:0,L:()=>[]}:kxKit(nl,rel.length+cur.length),dm=mod;mod+=kk.mod;
+ const box=[12,18,24,36,54,72].find(x=>x>=dm*1.2+kk.mod),items=Object.keys(q).filter(i=>q[i]&&KN[i]).map(i=>({k:"knx",id:i,n:KT[i]||"",q:q[i],u:"шт.",x:KN[i]}));
+ return{kit:kk.L(box,mod),rel,cur,inp,bus,oth,R:R_,J:J_,I:I_,m,ma:Math.ceil(ma),mod,box,dev,items,thN,thW,c,sum:items.reduce((a,i)=>a+i.x.p*i.q,0)}}
 const KT={11001:"реле на 20 линий",11002:"реле на 12 линий",11003:"реле на 8 линий",11004:"реле на 4 линии",12001:"управление шторами, 8 приводов",12002:"управление шторами, 4 привода",10005:"питание шины",10002:"настройка и связь с домашней сетью",18002:"входы для обычных выключателей, 24",18003:"входы для обычных выключателей, 8",18005:"входы для обычных выключателей, 6",40001:"вместо одноклавишного выключателя, в ту же рамку",40002:"вместо выключателя на 2 или 3 клавиши, в ту же рамку",40006:"термостат комнаты",30002:"датчик температуры пола",30013:"привод на вентиль радиатора, без питания открыт",19001:"датчик движения",30006:"кабель шины, 100 м"};
 /* цена другого способа, чтобы было с чем сравнить */
 const kxAlt=v=>{const K=kx(),o=K.sw;K.sw=v;const s=knx().sum;K.sw=o;return s};

@@ -190,6 +190,8 @@ def write(rel, text):
 urls = [(BASE + '/', '1.0')]
 import konstruktor, elektroproekt; KON = konstruktor.build(P, ROOT); ELP = elektroproekt.build(P, ROOT)
 KBAN = '<p style="margin:14px 0"><a class="btn" href="/konstruktor-rozetok/">Собрать набор розеток и рамок в конструкторе</a></p>' if KON else ''
+PBAN = '<p style="background:#E5F3F2;border-radius:10px;padding:14px 18px;margin:14px 0"><a href="/plan/" style="font-weight:700">Соберите электропроект сами</a><br>Нарисуйте план, и сайт сделает схему щита, планы света и розеток и список материалов с ценами. Бесплатно.</p>' if ELP else ''
+PCAT = {'Розетки и выключатели', 'Кабель и провод', 'Модульная автоматика', 'Щиты и корпуса', 'Щитовые аксессуары', 'KNX и умный дом', 'Тёплый пол', 'Лотки, трубы и кабель-каналы'}
 cslug = {c: slug(c) for c in cats}; sslug = {}
 for c, subs in cats.items():
     for s in subs: sslug[(c, s)] = cslug[c] + '/' + slug(s) if s != c else cslug[c]
@@ -277,7 +279,7 @@ def listing(title, rel, path, items, intro, subs=None, key=None, root='c', more=
             graph.append({'@type':'FAQPage','mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q, a in tx['faq']]})
         extra += '</section>'
     if root == 'c' and items and pg == 1: more += art_block([items[0]['cat']])
-    body = f'{bc}<h1>{E(title)}</h1><p>{E(intro)}</p><div>{sl}</div>{KBAN if root == 'c' and pg == 1 and allitems and allitems[0]['cat'] == 'Розетки и выключатели' else ''}<p>{plural(total)}</p><div class="grid">{cards}</div>{pager}{more}{extra}'
+    body = f'{bc}<h1>{E(title)}</h1><p>{E(intro)}</p><div>{sl}</div>{KBAN if root == 'c' and pg == 1 and allitems and allitems[0]['cat'] == 'Розетки и выключатели' else ''}{PBAN if root == 'c' and pg == 1 and allitems and allitems[0]['cat'] in PCAT else ''}<p>{plural(total)}</p><div class="grid">{cards}</div>{pager}{more}{extra}'
     ld = {'@context':'https://schema.org','@graph':graph}
     write(root + '/' + rel, page(f'{title} — купить, цены{f", страница {pg}" if pg > 1 else ""} | ALIPO', f'{title}{f", страница {pg}" if pg > 1 else ""}: {plural(total)} с ценами и наличием. Интернет-магазин ALIPO, доставка по России.', BASE+f'/{root}/{rel}/', body, ld))
     urls.append((BASE + f'/{root}/{rel}/', '0.8' if pg == 1 else '0.4'))
@@ -388,10 +390,10 @@ write('stati', page('Статьи: как выбрать сантехнику, �
       {'@context':'https://schema.org','@graph':[{'@type':'CollectionPage','name':'Статьи','url':BASE + '/stati/'}, bld]}))
 urls.append((BASE + '/stati/', '0.6')); print('stati', len(ART))
 # конструктор розеток и выключателей: tools/konstruktor.py; файл лежит на диске, его выкладывает yc_deploy.py вместе с главной
-def tool_page(rel, name, title, desc, lead, body, hide=False):
+def tool_page(rel, name, title, desc, lead, body, hide=False, faq=None, og=None):
     bc, bld = crumbs([('Главная','/'), (name, f'/{rel}/')]); u = f'{BASE}/{rel}/'
     h = page(title, desc, u, f'{bc}<h1>{E(name)}</h1><p style="max-width:72ch">{E(lead)}</p>' + body,
-        {'@context':'https://schema.org','@graph':[{'@type':'WebApplication','name':name,'url':u,'applicationCategory':'UtilitiesApplication','operatingSystem':'Любая','offers':{'@type':'Offer','price':'0','priceCurrency':'RUB'}}, bld]}, thin=hide)
+        {'@context':'https://schema.org','@graph':[{'@type':'WebApplication','name':name,'url':u,'applicationCategory':'UtilitiesApplication','operatingSystem':'Любая','offers':{'@type':'Offer','price':'0','priceCurrency':'RUB'}}, bld] + ([{'@type':'FAQPage','mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q, a in faq]}] if faq else [])}, og, thin=hide)
     f = os.path.join(ROOT, rel, 'index.html'); os.makedirs(os.path.dirname(f), exist_ok=True)
     if not os.path.exists(f) or open(f, encoding='utf-8').read() != h: CHG.add(u); open(f, 'w', encoding='utf-8').write(h)
     if not hide: urls.append((u, '0.9'))
@@ -401,9 +403,10 @@ if KON: tool_page('konstruktor-rozetok', 'Конструктор розеток 
 if ELP: tool_page('elektroproekt', 'Соберите электропроект сами', 'Соберите электропроект дома сами: расчёт щита и кабеля | ALIPO',
     'Добавьте комнаты и технику: сайт разложит розетки и свет по линиям, подберёт кабель, автоматы и щит и посчитает стоимость материалов.',
     'Добавьте комнаты и технику. Сайт разложит всё по линиям, подберёт кабель, дифавтоматы и щит и посчитает стоимость материалов.', ELP[0], True)  # без чертежа: сюда попадают только с доски («Изменить количество вручную»), в меню и поиске её нет
+PFAQ = json.load(open(os.path.join(ROOT, 'tools', 'plan_faq.json'), encoding='utf-8'))
 if ELP: tool_page('plan', 'Соберите электропроект сами', 'Электропроект дома и квартиры онлайн: план, схема щита, материалы | ALIPO',
     'Нарисуйте план и получите схему щита, планы света, розеток, тёплого пола и умного дома KNX и список материалов с ценами.',
-    'Нарисуйте квартиру, дом, офис или магазин. Сайт по рисунку сделает схему щита, планы света, розеток, тёплого пола и умного дома и посчитает материалы.', elektroproekt.plan(ROOT, ELP[1], KON and KON[1]))
+    'Нарисуйте квартиру, дом, офис или магазин. Сайт по рисунку сделает схему щита, планы света, розеток, тёплого пола и умного дома и посчитает материалы.', elektroproekt.plan(ROOT, ELP[1], KON and KON[1]).replace('<!--FAQ-->', ''.join(f'<h3>{E(q)}</h3><p>{E(a)}</p>' for q, a in PFAQ)), False, PFAQ, BASE + '/og-plan.png')
 
 # переадресация со старых мелких подразделов (GitHub Pages не умеет 301)
 nr = 0
