@@ -191,6 +191,8 @@ urls = [(BASE + '/', '1.0')]
 import konstruktor, elektroproekt; KON = konstruktor.build(P, ROOT); ELP = elektroproekt.build(P, ROOT)
 KBAN = '<p style="margin:14px 0"><a class="btn" href="/konstruktor-rozetok/">Собрать набор розеток и рамок в конструкторе</a></p>' if KON else ''
 PBAN = '<p style="background:#E5F3F2;border-radius:10px;padding:14px 18px;margin:14px 0"><a href="/plan/" style="font-weight:700">Соберите электропроект сами</a><br>Нарисуйте план, и сайт сделает схему щита, планы света и розеток и список материалов с ценами. Бесплатно.</p>' if ELP else ''
+SBAN = '<p style="background:#E5F3F2;border-radius:10px;padding:14px 18px;margin:14px 0"><a href="/santehproekt/" style="font-weight:700">Соберите сантехнический проект сами</a><br>Нарисуйте план, и сайт сделает схемы воды и канализации и список труб и фитингов с ценами. Бесплатно.</p>' if ELP else ''
+SCAT = {'Трубы и фитинги', 'Смесители', 'Душевые системы', 'Раковины и слив', 'Унитазы, инсталляции, трапы'}
 PCAT = {'Розетки и выключатели', 'Кабель и провод', 'Модульная автоматика', 'Щиты и корпуса', 'Щитовые аксессуары', 'KNX и умный дом', 'Тёплый пол', 'Лотки, трубы и кабель-каналы'}
 cslug = {c: slug(c) for c in cats}; sslug = {}
 for c, subs in cats.items():
@@ -279,7 +281,7 @@ def listing(title, rel, path, items, intro, subs=None, key=None, root='c', more=
             graph.append({'@type':'FAQPage','mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q, a in tx['faq']]})
         extra += '</section>'
     if root == 'c' and items and pg == 1: more += art_block([items[0]['cat']])
-    body = f'{bc}<h1>{E(title)}</h1><p>{E(intro)}</p><div>{sl}</div>{KBAN if root == 'c' and pg == 1 and allitems and allitems[0]['cat'] == 'Розетки и выключатели' else ''}{PBAN if root == 'c' and pg == 1 and allitems and allitems[0]['cat'] in PCAT else ''}<p>{plural(total)}</p><div class="grid">{cards}</div>{pager}{more}{extra}'
+    body = f'{bc}<h1>{E(title)}</h1><p>{E(intro)}</p><div>{sl}</div>{KBAN if root == 'c' and pg == 1 and allitems and allitems[0]['cat'] == 'Розетки и выключатели' else ''}{PBAN if root == 'c' and pg == 1 and allitems and allitems[0]['cat'] in PCAT else ''}{SBAN if root == 'c' and pg == 1 and allitems and allitems[0]['cat'] in SCAT else ''}<p>{plural(total)}</p><div class="grid">{cards}</div>{pager}{more}{extra}'
     ld = {'@context':'https://schema.org','@graph':graph}
     write(root + '/' + rel, page(f'{title} — купить, цены{f", страница {pg}" if pg > 1 else ""} | ALIPO', f'{title}{f", страница {pg}" if pg > 1 else ""}: {plural(total)} с ценами и наличием. Интернет-магазин ALIPO, доставка по России.', BASE+f'/{root}/{rel}/', body, ld))
     urls.append((BASE + f'/{root}/{rel}/', '0.8' if pg == 1 else '0.4'))
@@ -407,6 +409,11 @@ PFAQ = json.load(open(os.path.join(ROOT, 'tools', 'plan_faq.json'), encoding='ut
 if ELP: tool_page('plan', 'Соберите электропроект сами', 'Электропроект дома и квартиры онлайн: план, схема щита, материалы | ALIPO',
     'Нарисуйте план и получите схему щита, планы света, розеток, тёплого пола и умного дома KNX и список материалов с ценами.',
     'Нарисуйте квартиру, дом, офис или магазин. Сайт по рисунку сделает схему щита, планы света, розеток, тёплого пола и умного дома и посчитает материалы.', elektroproekt.plan(ROOT, ELP[1], KON and KON[1]).replace('<!--FAQ-->', ''.join(f'<h3>{E(q)}</h3><p>{E(a)}</p>' for q, a in PFAQ)), False, PFAQ, BASE + '/og-plan.png')
+if ELP and ELP[1].get('_wt'):
+    SFAQ = json.load(open(os.path.join(ROOT, 'tools', 'santeh_faq.json'), encoding='utf-8'))
+    tool_page('santehproekt', 'Соберите сантехнический проект сами', 'Проект водоснабжения и канализации онлайн: схемы, трубы, цены | ALIPO',
+        'Нарисуйте план и получите схемы водопровода и канализации, таблицу выводов и список труб, фитингов и кранов с ценами.',
+        'Нарисуйте квартиру или дом, расставьте раковины, ванну и технику. Сайт сделает планы воды и канализации, схему и список материалов с ценами.', elektroproekt.plan(ROOT, ELP[1], KON and KON[1], 'w').replace('<!--FAQ-->', ''.join(f'<h3>{E(q)}</h3><p>{E(a)}</p>' for q, a in SFAQ)), False, SFAQ)
 
 # переадресация со старых мелких подразделов (GitHub Pages не умеет 301)
 nr = 0
