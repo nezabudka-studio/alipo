@@ -5,9 +5,18 @@
 import base64, hashlib, hmac, json, os, re, secrets, time, urllib.error, urllib.request
 EP = os.environ['DOC_API']; ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; HITS = {}
 class Bad(Exception): pass
+class Db(Exception): pass
 def db(tok, op, **a):
     r = urllib.request.Request(EP, data=json.dumps({'TableName': 'plans', **a}).encode(), headers={'Authorization': 'Bearer ' + tok, 'X-Amz-Target': 'DynamoDB_20120810.' + op, 'Content-Type': 'application/x-amz-json-1.0'})
-    with urllib.request.urlopen(r, timeout=10) as x: return json.loads(x.read() or b'{}')
+    for n in range(5):  # перегрузка и обрывы связи: повторяем, все операции можно повторять безопасно
+        try:
+            with urllib.request.urlopen(r, timeout=6) as x: return json.loads(x.read() or b'{}')
+        except urllib.error.HTTPError as e:
+            t = e.read().decode('utf-8', 'replace')[:300]
+            if n == 4 or e.code < 500 and not re.search('Throughput|Throttl|Limit|Overload', t): raise Db(f'{op} {e.code} ' + ''.join(re.findall(r'#(\w+)', t)[:1]))
+        except OSError as e:
+            if n == 4: raise Db(f'{op} {type(e).__name__}')
+        time.sleep(.25 * 2 ** n)
 def get(tok, i): return db(tok, 'GetItem', Key={'id': {'S': i}}, ConsistentRead=True).get('Item')
 def limit(ip):  # не больше 40 записей за 10 минут с одного адреса; адрес живёт только в памяти
     t = time.time(); L = HITS[ip] = [x for x in HITS.get(ip, []) if t - x < 600] + [t]
@@ -54,5 +63,5 @@ def handler(e, c):
     if e.get('httpMethod') == 'OPTIONS': return {'statusCode': 204, 'headers': H}
     try: return {'statusCode': 200, 'headers': H, 'body': json.dumps(run(e, c.token['access_token']), ensure_ascii=False)}
     except Bad as x: return {'statusCode': x.args[0], 'headers': H, 'body': '{"error":1}'}
-    except (urllib.error.URLError, OSError, KeyError) as x:
-        print('ошибка базы:', type(x).__name__, getattr(x, 'code', '')); return {'statusCode': 503, 'headers': H, 'body': '{"error":1}'}
+    except (Db, KeyError) as x:
+        print('ошибка базы:', repr(x)); return {'statusCode': 503, 'headers': H, 'body': json.dumps({'error': str(x)[:80]})}
