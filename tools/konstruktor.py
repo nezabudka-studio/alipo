@@ -22,7 +22,7 @@ FN = [('sock', r'^розетка(?!.*usb).*(с заземл|заземл\. |2p\+
       ('px1', r'^(пере|вы)ключатель перекрест(?!.*2-кл)', r'подсвет|индик'), ('px2', r'^(пере|вы)ключатель перекрест.*2-кл', r'подсвет|индик'),
       ('dim', r'диммер|светорег', r'накладк'), ('term', r'термостат|терморегулятор', r'din|накладк|обогрев')]
 lvl = lambda q: max(x for x in (0, 1, 3, 5, 10, 20, 50, 100, 300) if x <= max(0, q or 0))  # точное число на складе не показываем
-def rec(p, **k): return {'s': p['sku'], 'n': re.sub(r'\s+', ' ', p['name']), 'p': p['price'], 'q': lvl(p.get('q')), 'u': p['slug'], **({'i': 1} if p.get('ph') else {}), **k}
+def rec(p, **k): return {'s': p['sku'], 'n': re.sub(r'\s+', ' ', p['name']), 'p': p['price'], 'q': lvl(p.get('q')), 'u': p['slug'], 'a': p.get('art') or '', **({'i': 1} if p.get('ph') else {}), **k}
 def best(L): return min(L, key=lambda p: ((p.get('q') or 0) < 10, (p.get('q') or 0) < 1, p['price']))
 def data(P):
     G = collections.defaultdict(lambda: collections.defaultdict(list)); box = {}; solo = []

@@ -20,7 +20,7 @@ def build(P, root):
         if k in RX: L += sorted((p for p in P if p.get('unit') == 'м' and re.search(RX[k], p['name'].lower())), key=lambda p: p['price'])
         p = next((p for p in L if (p.get('q') or 0) >= need), None) or (L[0] if L else None)
         if not p: bad.append(k); continue
-        D[k] = {'s': p['sku'], 'n': re.sub(r'\s+', ' ', p['name']), 'p': p['price'], 'q': lvl(p.get('q')), 'u': p['slug']}
+        D[k] = {'s': p['sku'], 'n': re.sub(r'\s+', ' ', p['name']), 'p': p['price'], 'q': lvl(p.get('q')), 'u': p['slug'], 'a': p.get('art') or ''}
     print('электропроект: позиций', len(D), 'нет:', bad)
     if any(k in bad for k in ('k15', 'k25', 'k6', 'k525', 'a10', 'd16', 'd32', 'd416')): return None  # без основы список был бы неполным
     t = open(os.path.join(root, 'tools', 'elektroproekt.html'), encoding='utf-8').read(); css = re.search(r'<style>.*?</style>', open(os.path.join(root, 'tools', 'konstruktor.html'), encoding='utf-8').read(), re.S)[0]
@@ -33,6 +33,6 @@ def plan(root, D, K=None):  # доска для плана: комнаты и т
     s = next((c['t'] for x in (K or {}).get('s', []) if x['id'] == 'atlas' for c in x['c'] if c['n'] == 'Белый'), {})  # розетки для спецификации: белый AtlasDesign
     D.update({k: s[k] for k in ('sock', 'sw1', 'f1', 'f2', 'f3', 'f4', 'f5') if k in s})
     if (K or {}).get('box', {}).get('st'): D['box'] = K['box']['st']
-    D = {k: {x: v[x] for x in 'snpqu'} for k, v in D.items()}
+    D = {k: {x: v.get(x, '') for x in 'snpqua'} for k, v in D.items()}
     js = open(os.path.join(root, 'tools', 'plan_sheets.js'), encoding='utf-8').read()
     return t.replace('/*QT*/', qt).replace('/*SHEETS*/', js.replace('/*CALC*/', calc).replace('/*DATA*/', json.dumps(D, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')))
