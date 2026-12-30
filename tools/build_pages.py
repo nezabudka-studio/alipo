@@ -129,7 +129,7 @@ GNAV = '<nav class="gn"><div class="w">' + ''.join(f'<a href="/c/{g["u"]}/">{E(g
 def gpath(c):  # крошка главного раздела
     g = G_OF[c]; return [(g['n'], f"/c/{g['u']}/")] if len(g['c']) > 1 else []
 
-CSS = """body{margin:0;font:16px/1.5 'Manrope','Segoe UI',Roboto,Arial,sans-serif;background:#F4F7F7;color:#0E2230}a{color:#007F7A}
+CSS = """@media(max-width:480px){header .ml{display:none}}body{margin:0;font:16px/1.5 'Manrope','Segoe UI',Roboto,Arial,sans-serif;background:#F4F7F7;color:#0E2230}a{color:#007F7A}
 header{background:#007F7A;color:#fff}header .w{display:flex;align-items:center;gap:16px;height:60px}header a{color:#fff;text-decoration:none}.logo{display:flex;align-items:center}
 .w{max-width:1100px;margin:0 auto;padding:0 16px}.bc{font-size:14px;color:#5d6675;margin:16px 0}.bc a{color:#5d6675}
 .card{background:#fff;border:1px solid #e3e6eb;border-radius:10px;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
@@ -158,7 +158,7 @@ def page(title, desc, canon, body, ld, ogimg=None, ogtype="website", thin=False)
 {'<meta name="robots" content="noindex,follow">' if thin else ''}<title>{E(title)}</title><meta name="description" content="{E(desc)}"><link rel="canonical" href="{canon}">
 <meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{canon}"><meta property="og:site_name" content="ALIPO">{og}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>{CSS}</style>{METRIKA}<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script></head><body>
-<header><div class="w"><a class="logo" href="/" aria-label="ALIPO"><img src="/logo-white.svg" alt="ALIPO" height="34"></a><a href="/">Каталог</a><a href="mailto:info@alipo.ru" style="margin-left:auto">info@alipo.ru</a></div></header>{GNAV}
+<header><div class="w"><a class="logo" href="/" aria-label="ALIPO"><img src="/logo-white.svg" alt="ALIPO" height="34"></a><a href="/">Каталог</a><a href="/plan/">Электропроект</a><a class="ml" href="mailto:info@alipo.ru" style="margin-left:auto">info@alipo.ru</a></div></header>{GNAV}
 <div class="w">{body}</div><footer><div class="w">ALIPO — сантехника, светильники, электротехника, обогрев труб, инструмент, дорожное оборудование. <a href="/">Каталог</a> · <a href="/dostavka.html">Доставка и оплата</a> · <a href="/about.html">О компании</a> · <a href="/offer.html">Оферта</a> · <a href="/privacy.html">Конфиденциальность</a> · <a href="mailto:info@alipo.ru">info@alipo.ru</a></div></footer><script defer src="/chat.js"></script></body></html>"""
 
 def crumbs(items):
@@ -190,6 +190,8 @@ def write(rel, text):
 urls = [(BASE + '/', '1.0')]
 import konstruktor, elektroproekt; KON = konstruktor.build(P, ROOT); ELP = elektroproekt.build(P, ROOT)
 KBAN = '<p style="margin:14px 0"><a class="btn" href="/konstruktor-rozetok/">Собрать набор розеток и рамок в конструкторе</a></p>' if KON else ''
+PBAN = '<p style="background:#E5F3F2;border-radius:10px;padding:14px 18px;margin:14px 0"><a href="/plan/" style="font-weight:700">Соберите электропроект сами</a><br>Нарисуйте план, и сайт сделает схему щита, планы света и розеток и список материалов с ценами. Бесплатно.</p>' if ELP else ''
+PCAT = {'Розетки и выключатели', 'Кабель и провод', 'Модульная автоматика', 'Щиты и корпуса', 'Щитовые аксессуары', 'KNX и умный дом', 'Тёплый пол', 'Лотки, трубы и кабель-каналы'}
 cslug = {c: slug(c) for c in cats}; sslug = {}
 for c, subs in cats.items():
     for s in subs: sslug[(c, s)] = cslug[c] + '/' + slug(s) if s != c else cslug[c]
@@ -277,7 +279,7 @@ def listing(title, rel, path, items, intro, subs=None, key=None, root='c', more=
             graph.append({'@type':'FAQPage','mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q, a in tx['faq']]})
         extra += '</section>'
     if root == 'c' and items and pg == 1: more += art_block([items[0]['cat']])
-    body = f'{bc}<h1>{E(title)}</h1><p>{E(intro)}</p><div>{sl}</div>{KBAN if root == 'c' and pg == 1 and allitems and allitems[0]['cat'] == 'Розетки и выключатели' else ''}<p>{plural(total)}</p><div class="grid">{cards}</div>{pager}{more}{extra}'
+    body = f'{bc}<h1>{E(title)}</h1><p>{E(intro)}</p><div>{sl}</div>{KBAN if root == 'c' and pg == 1 and allitems and allitems[0]['cat'] == 'Розетки и выключатели' else ''}{PBAN if root == 'c' and pg == 1 and allitems and allitems[0]['cat'] in PCAT else ''}<p>{plural(total)}</p><div class="grid">{cards}</div>{pager}{more}{extra}'
     ld = {'@context':'https://schema.org','@graph':graph}
     write(root + '/' + rel, page(f'{title} — купить, цены{f", страница {pg}" if pg > 1 else ""} | ALIPO', f'{title}{f", страница {pg}" if pg > 1 else ""}: {plural(total)} с ценами и наличием. Интернет-магазин ALIPO, доставка по России.', BASE+f'/{root}/{rel}/', body, ld))
     urls.append((BASE + f'/{root}/{rel}/', '0.8' if pg == 1 else '0.4'))
@@ -388,10 +390,10 @@ write('stati', page('Статьи: как выбрать сантехнику, �
       {'@context':'https://schema.org','@graph':[{'@type':'CollectionPage','name':'Статьи','url':BASE + '/stati/'}, bld]}))
 urls.append((BASE + '/stati/', '0.6')); print('stati', len(ART))
 # конструктор розеток и выключателей: tools/konstruktor.py; файл лежит на диске, его выкладывает yc_deploy.py вместе с главной
-def tool_page(rel, name, title, desc, lead, body, hide=False):
+def tool_page(rel, name, title, desc, lead, body, hide=False, faq=None, og=None):
     bc, bld = crumbs([('Главная','/'), (name, f'/{rel}/')]); u = f'{BASE}/{rel}/'
     h = page(title, desc, u, f'{bc}<h1>{E(name)}</h1><p style="max-width:72ch">{E(lead)}</p>' + body,
-        {'@context':'https://schema.org','@graph':[{'@type':'WebApplication','name':name,'url':u,'applicationCategory':'UtilitiesApplication','operatingSystem':'Любая','offers':{'@type':'Offer','price':'0','priceCurrency':'RUB'}}, bld]}, thin=hide)
+        {'@context':'https://schema.org','@graph':[{'@type':'WebApplication','name':name,'url':u,'applicationCategory':'UtilitiesApplication','operatingSystem':'Любая','offers':{'@type':'Offer','price':'0','priceCurrency':'RUB'}}, bld] + ([{'@type':'FAQPage','mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q, a in faq]}] if faq else [])}, og, thin=hide)
     f = os.path.join(ROOT, rel, 'index.html'); os.makedirs(os.path.dirname(f), exist_ok=True)
     if not os.path.exists(f) or open(f, encoding='utf-8').read() != h: CHG.add(u); open(f, 'w', encoding='utf-8').write(h)
     if not hide: urls.append((u, '0.9'))
@@ -401,9 +403,10 @@ if KON: tool_page('konstruktor-rozetok', 'Конструктор розеток 
 if ELP: tool_page('elektroproekt', 'Соберите электропроект сами', 'Соберите электропроект дома сами: расчёт щита и кабеля | ALIPO',
     'Добавьте комнаты и технику: сайт разложит розетки и свет по линиям, подберёт кабель, автоматы и щит и посчитает стоимость материалов.',
     'Добавьте комнаты и технику. Сайт разложит всё по линиям, подберёт кабель, дифавтоматы и щит и посчитает стоимость материалов.', ELP[0], True)  # без чертежа: сюда попадают только с доски («Изменить количество вручную»), в меню и поиске её нет
+PFAQ = json.load(open(os.path.join(ROOT, 'tools', 'plan_faq.json'), encoding='utf-8'))
 if ELP: tool_page('plan', 'Соберите электропроект сами', 'Электропроект дома и квартиры онлайн: план, схема щита, материалы | ALIPO',
     'Нарисуйте план и получите схему щита, планы света, розеток, тёплого пола и умного дома KNX и список материалов с ценами.',
-    'Нарисуйте квартиру, дом, офис или магазин. Сайт по рисунку сделает схему щита, планы света, розеток, тёплого пола и умного дома и посчитает материалы.', elektroproekt.plan(ROOT, ELP[1], KON and KON[1]))
+    'Нарисуйте квартиру, дом, офис или магазин. Сайт по рисунку сделает схему щита, планы света, розеток, тёплого пола и умного дома и посчитает материалы.', elektroproekt.plan(ROOT, ELP[1], KON and KON[1]).replace('<!--FAQ-->', ''.join(f'<h3>{E(q)}</h3><p>{E(a)}</p>' for q, a in PFAQ)), False, PFAQ, BASE + '/og-plan.png')
 
 # переадресация со старых мелких подразделов (GitHub Pages не умеет 301)
 nr = 0
