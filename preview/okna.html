@@ -18,7 +18,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}td{border-bottom:1px so
 .oc{background:#fff;border:1px solid #DDE6E6;border-radius:12px;padding:16px;margin-bottom:16px}
 .ot{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.ot button{border:1px solid #C9D6D7;background:#fff;border-radius:22px;padding:8px 16px;min-height:42px}.ot [aria-pressed=true]{background:#007F7A;border-color:#007F7A;color:#fff;font-weight:700}
 .ok{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}.ok button{color:#0E2230;background:#fff;border:1px solid #DDE6E6;border-radius:10px;padding:8px 6px;font-size:13px;line-height:1.2}.ok button:hover{border-color:#007F7A}.ok svg{display:block;height:56px;margin:0 auto 6px;max-width:100%}
-#oD svg{display:block;width:100%;height:auto;max-height:560px;touch-action:pan-y}.cell{cursor:pointer}.dv{cursor:col-resize;touch-action:none}.dh{cursor:row-resize;touch-action:none}
+#oD svg{display:block;width:100%;height:auto;max-height:560px;touch-action:pan-y;overflow:visible}.cell{cursor:pointer}.dv{cursor:col-resize;touch-action:none}.dh{cursor:row-resize;touch-action:none}
 .of{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 14px}.of label,.ol{display:block;font-size:14px;color:#44545F}.of input,.of select,.oi{display:block;width:100%;box-sizing:border-box;border:1px solid #C9D6D7;border-radius:9px;padding:9px 10px;min-height:42px;background:#fff;color:#0E2230;margin-top:4px}
 .os{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.os button,.o .bt{background:#fff;border:1px solid #C9D6D7;border-radius:10px;padding:9px 13px;min-height:42px}.os [aria-pressed=true]{border-color:#007F7A;box-shadow:inset 0 0 0 1px #007F7A;background:#F0F9F8;font-weight:700}
 .ox{display:grid;gap:4px}.ox label{display:flex;gap:9px;align-items:center;min-height:38px;cursor:pointer}.ox input[type=checkbox]{width:19px;height:19px;accent-color:#007F7A;flex:none}.ox input[type=number]{width:86px;border:1px solid #C9D6D7;border-radius:8px;padding:6px 8px;margin-left:auto}
@@ -31,7 +31,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}td{border-bottom:1px so
 <div class="ot" id="oT"></div>
 <div class="oc"><h2>1. Выберите вид</h2><div class="ok" id="oK"></div></div>
 <div class="oc"><h2>2. Размеры</h2><div class="os" id="oZ"></div><div class="of" id="oS"></div><p id="oQ" style="margin:12px 0 0"></p></div>
-<div class="oc"><h2>3. Чертёж, вид из комнаты</h2><div id="oD"></div><p style="margin:8px 0 0"><small>Нажмите на створку, чтобы её изменить. Перегородку можно двигать.</small></p></div>
+<div class="oc"><h2>3. Чертёж, вид из комнаты</h2><div id="oD"></div><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"><button type="button" class="bt" data-a="demo" id="oB" style="background:#FFB800;border-color:#FFB800;font-weight:700">▶ Показать, как открывается</button><span id="oC" aria-live="polite"></span></div><p style="margin:8px 0 0"><small>Нажмите на створку, чтобы её изменить. Перегородку можно двигать.</small></p></div>
 <div class="oc" id="oE"></div>
 <div class="oc"><h2>5. Профиль и стекло</h2><div class="of" id="oG"></div></div>
 <div class="oc"><h2>6. Что ещё нужно</h2><div class="ox" id="oX"></div></div>
@@ -75,7 +75,7 @@ function real(o,W,H){const sb=o.sub?30:0;return o.z=="n"?[W,H]:o.z=="p"?[W-20,H-
 function frames(o){const F=[];if(o.R.length){const[W,H]=real(o,o.W,o.H),r=cp(o);r.W=W;r.H=H;fitX(r,o);F.push({W,H,R:r.R,n:"Окно"})}
  if(o.d){const d=o.d,H=o.z=="p"?d.h-20-(o.sub?30:0):o.z=="q"?d.h+20-(o.sub?30:0):d.h,W=o.R.length||o.z=="n"?d.w:o.z=="p"?d.w-20:d.w+40;F.push({W,H,R:[{h:H,c:[{w:W,k:d.k,s:d.s,b:d.b}],x:[]}],n:"Дверь",d:1})}return F}
 function fitX(r,o){const dW=r.W-o.W,dH=r.H-o.H;for(const q of r.R){const n=q.c.length;q.c[0].w+=n>1?dW/2:dW;if(n>1)q.c[n-1].w+=dW/2}const n=r.R.length;r.R[0].h+=n>1?dH/2:dH;if(n>1)r.R[n-1].h+=dH/2}
-function cells(F){const O=[];let y=0;F.R.forEach((r,i)=>{let x=0;r.c.forEach((c,j)=>{const e={l:j?r.x[j-1]?"s":"m":"f",r:j<r.c.length-1?r.x[j]?"s":"m":"f",t:i?"m":"f",b:i<F.R.length-1?"m":"f"},op=c.k!="f",q={i,j,x,y,w:c.w,h:r.h,k:c.k,s:c.s,e,op,pan:c.b};
+function cells(F){const O=[];let y=0;F.R.forEach((r,i)=>{let x=0;r.c.forEach((c,j)=>{const e={l:j?r.x[j-1]?"s":"m":"f",r:j<r.c.length-1?r.x[j]?"s":"m":"f",t:i?"m":"f",b:i<F.R.length-1?"m":"f"},op=c.k!="f",mt=e.r=="s"?r.c[j+1]:e.l=="s"?r.c[j-1]:0,q={i,j,x,y,w:c.w,h:r.h,k:c.k,s:c.s,e,op,pan:c.b,act:!mt||c.k=="to"||mt.k!="to"&&e.l=="s"};/* act: створка с ручкой, в паре без стойки она открывается первой */
   if(op){q.sw=c.w-SI[e.l]-SI[e.r];q.sh=r.h-SI[e.t]-SI[e.b];q.gw=q.sw-2*SG;q.gh=q.sh-2*SG}else{q.gw=c.w-GI[e.l]-GI[e.r];q.gh=r.h-GI[e.t]-GI[e.b]}
   if(c.b){q.ph=Math.min(700,Math.round(q.gh*.4));q.gh2=q.gh;q.gh=q.gh-q.ph-48}
   O.push(q);x+=c.w});y+=r.h});return O}
@@ -111,21 +111,58 @@ function draw(o,T,ed,mini){const W0=o.R.length?T.F[0]:null,D=T.F.find(f=>f.d),fr
    s+=R(gx+GV,gy+GV,c.gw-2*GV,c.gh-2*GV,on?"#BFE3E0":"#DCEEF6",st);if(c.pan)s+=R(gx+GV,gy+c.gh+48+GV,c.gw-2*GV,c.ph-2*GV,on?"#D9F0EE":"#F1F4F4",st);
    if(c.op&&!mini||c.op){const a=gx+GV,b=gy+GV,w=c.gw-2*GV,h=(c.pan?c.gh2:c.gh)-2*GV,L=(...p)=>`<path d="M${p.map(q=>q.join(" ")).join("L")}" fill="none" stroke="#007F7A" stroke-width="${ln*1.3}"/>`;
     if(/^t/.test(c.k))s+=c.s=="l"?L([a,b],[a+w,b+h/2],[a,b+h]):L([a+w,b],[a,b+h/2],[a+w,b+h]);if(c.k=="to"||c.k=="k")s+=L([a,b+h],[a+w/2,b],[a+w,b+h]);
-    if(!mini&&!(c.e.l=="s"||c.e.r=="s")||c.k=="to"){const hx=c.k=="k"?x+c.w/2:c.s=="l"?gx+c.gw+SG/2:gx-SG/2,hy=c.k=="k"?gy-SG/2:gy+h/2;s+=c.k=="k"?R(hx-60,hy-9,120,18,"#0E2230",'rx="9"'):R(hx-9,hy-15,18,130,"#0E2230",'rx="9"')}}
+    if(c.act&&(!mini||c.k=="to")){const hx=c.k=="k"?x+c.w/2:c.s=="l"?gx+c.gw+SG/2:gx-SG/2,hy=c.k=="k"?gy-SG/2:gy+h/2;s+=c.k=="k"?R(hx-60,hy-9,120,18,"#0E2230",'rx="9"'):R(hx-9,hy-15,18,130,"#0E2230",'rx="9"')}}
    if(!mini&&!F.d){const t=KI[c.k];if(c.gw>fs*7)s+=`<text x="${gx+c.gw/2}" y="${gy+c.gh-fs*.9}" font-size="${fs*.72}" text-anchor="middle" fill="#0E2230" stroke="#fff" stroke-width="${fs*.18}" paint-order="stroke">${t}</text>`}
    s+="</g>"}
   if(!F.d&&ed){let y=0;F.R.forEach((r,i)=>{let x=x0;r.c.forEach((c,j)=>{x+=c.w;if(j<r.c.length-1)s+=R(x-45,y,90,r.h,"transparent",`class="dv" data-v="${i}.${j}"`)});y+=r.h;if(i<F.R.length-1)s+=R(x0,y-45,F.W,90,"transparent",`class="dh" data-h="${i}"`)})}}
  if(mini)return`<svg viewBox="-10 -10 ${TW+20} ${TH+20}" aria-hidden="true">${s}</svg>`;
- const tx=(x,y,t,r)=>`<text x="${x}" y="${y}" font-size="${fs*.86}" text-anchor="middle" fill="#0E2230"${r?` transform="rotate(-90 ${x} ${y})"`:""}>${t}</text>`,hd=(a,b,y,t)=>`<path d="M${a} ${y}H${b}M${a} ${y-fs*.35}v${fs*.7}M${b} ${y-fs*.35}v${fs*.7}" stroke="#5B6B75" stroke-width="${ln*.8}"/>`+tx((a+b)/2,y-fs*.35,t),vd=(a,b,x,t)=>`<path d="M${x} ${a}V${b}M${x-fs*.35} ${a}h${fs*.7}M${x-fs*.35} ${b}h${fs*.7}" stroke="#5B6B75" stroke-width="${ln*.8}"/>`+tx(x-fs*.35,(a+b)/2,t,1);
+ s+='<g class="dm">';const tx=(x,y,t,r)=>`<text x="${x}" y="${y}" font-size="${fs*.86}" text-anchor="middle" fill="#0E2230"${r?` transform="rotate(-90 ${x} ${y})"`:""}>${t}</text>`,hd=(a,b,y,t)=>`<path d="M${a} ${y}H${b}M${a} ${y-fs*.35}v${fs*.7}M${b} ${y-fs*.35}v${fs*.7}" stroke="#5B6B75" stroke-width="${ln*.8}"/>`+tx((a+b)/2,y-fs*.35,t),vd=(a,b,x,t)=>`<path d="M${x} ${a}V${b}M${x-fs*.35} ${a}h${fs*.7}M${x-fs*.35} ${b}h${fs*.7}" stroke="#5B6B75" stroke-width="${ln*.8}"/>`+tx(x-fs*.35,(a+b)/2,t,1);
  for(const[F,x0]of fr){const lf=x0==0;if(!F.d){const lr=F.R.length-1,p=F.R.find(r=>r.c.length>1);let x=x0;if(p)p.c.forEach(c=>{s+=hd(x,x+c.w,F.H+fs*1.6,N(c.w));x+=c.w});s+=hd(x0,x0+F.W,F.H+fs*(p?3.2:1.6),N(F.W));let y=0;const xs=lf?-fs*1.1:TW+fs*1.9;if(lr)F.R.forEach(r=>{s+=vd(y,y+r.h,xs,N(r.h));y+=r.h});s+=vd(0,F.H,lf?xs-(lr?fs*1.6:0):xs+(lr?fs*1.6:0),N(F.H))}else{s+=hd(x0,x0+F.W,F.H+fs*1.6,N(F.W));s+=vd(0,F.H,lf?-fs*1.1:TW+fs*1.9,N(F.H))}}
- return`<svg viewBox="${-m} ${-fs} ${TW+2*m} ${TH+fs*5}" role="group" aria-label="Чертёж окна">${s}</svg>`}
+ return`<svg viewBox="${-m} ${-fs} ${TW+2*m} ${TH+fs*5}" role="group" aria-label="Чертёж окна">${s}</g></svg>`}
+/* ===== ПОКАЗ ОТКРЫВАНИЯ: створка как плоская коробка, повёрнутая вокруг петель, с перспективой ===== */
+const keyOf=(F,c)=>F.d?"d":c.i+"."+c.j;
+function layout(o,T){const W=T.F.find(f=>!f.d),D=T.F.find(f=>f.d);return W&&D?o.d.p=="l"?[[D,0],[W,D.W]]:[[W,0],[D,W.W]]:[[W||D,0]]}
+function scene(o,T,P){const TW=T.F.reduce((s,f)=>s+f.W,0),TH=Math.max(...T.F.map(f=>f.H)),k=Math.max(TW,TH),V=4*k,cx=TW/2,cy=TH/2,col=CO[o.c][1],ln=k/420,TK=70;let s="",top=[];
+ const pr=(x,y,z)=>{const m=V/(V-z);return[cx+(x-cx)*m,cy+(y-cy)*m]},pl=a=>"M"+a.map(q=>q.map(v=>v.toFixed(1)).join(" ")).join("L")+"Z",rc=(x,y,w,h)=>`M${x} ${y}h${w}v${h}h${-w}Z`,ar=a=>a.reduce((n,q,i)=>{const e=a[(i+1)%a.length];return n+q[0]*e[1]-e[0]*q[1]},0);
+ for(const[F,x0]of layout(o,T)){const hz=F.H*.62;s+=`<rect x="${x0}" y="0" width="${F.W}" height="${F.H}" fill="url(#oSky)"/><path d="M${x0} ${hz}Q${x0+F.W*.3} ${hz-F.H*.16} ${x0+F.W*.62} ${hz}T${x0+F.W} ${hz-F.H*.04}V${F.H}H${x0}Z" fill="#8CBF8A"/><path d="M${x0} ${F.H*.76}Q${x0+F.W*.5} ${F.H*.66} ${x0+F.W} ${F.H*.78}V${F.H}H${x0}Z" fill="#6FA96F"/>`;
+  let d=rc(x0,0,F.W,F.H),g="";
+  for(const c of F.C){const x=x0+c.x,y=c.y;if(!c.op){const a=[x+GI[c.e.l]+GV,y+GI[c.e.t]+GV,c.gw-2*GV,c.gh-2*GV];d+=rc(...a);g+=`<path d="${rc(...a)}" fill="#D6EEF8" fill-opacity=".45" stroke="#33444F" stroke-width="${ln}"/>`;continue}
+   const q=e=>e=="s"?0:SI[e]+20;if(c.e.l!="s"){const mw=c.e.r=="s"?F.C.find(m=>m.i==c.i&&m.j==c.j+1).w-q("f"):-q(c.e.r);d+=rc(x+q(c.e.l),y+q(c.e.t),c.w-q(c.e.l)+mw,c.h-q(c.e.t)-q(c.e.b))}
+   const p=P[keyOf(F,c)]||{s:0,t:0,h:0},w0=c.sw,ov=c.act?0:2*SI.s,w=w0+ov,h=c.sh,X=x+SI[c.e.l]-(c.e.l=="s"?ov:0),Y=y+SI[c.e.t],S=Math.sin(p.s||p.t),C=Math.cos(p.s||p.t),L=c.s=="l",
+    pt=(u,v,n)=>p.t?pr(X+u,Y+h-(h-v)*C+n*S,(h-v)*S+n*C):p.s?L?pr(X+u*C-n*S,Y+v,u*S+n*C):pr(X+w-(w-u)*C+n*S,Y+v,(w-u)*S+n*C):pr(X+u,Y+v,n),
+    fc=(a,f,b="")=>{const q=a.map(z=>pt(...z));return ar(q)<=0?"":`<path d="${pl(q)}${b}" fill="${f}" fill-rule="evenodd" stroke="#33444F" stroke-width="${ln}"/>`},K=TK;let z="";
+   z+=fc([[0,0,-K],[0,0,0],[0,h,0],[0,h,-K]],"#C3D0D2")+fc([[w,0,0],[w,0,-K],[w,h,-K],[w,h,0]],"#C3D0D2")+fc([[0,0,-K],[w,0,-K],[w,0,0],[0,0,0]],"#D5DFE0")+fc([[0,h,0],[w,h,0],[w,h,-K],[0,h,-K]],"#B2C1C4");
+   const a=SG+GV,a0=a+(c.e.l=="s"?ov:0),gw=w0-2*a,gh=c.gh-2*GV,R=(n,y0,hh)=>[[a0,y0,n],[a0+gw,y0,n],[a0+gw,y0+hh,n],[a0,y0+hh,n]].map(q=>pt(...q));
+   for(const n of[0,-K]){const Q=n?[[w,0,n],[0,0,n],[0,h,n],[w,h,n]]:[[0,0,0],[w,0,0],[w,h,0],[0,h,0]],G=R(n,a,gh),f=fc(Q,n&&o.c=="o"?"#B98A5A":col,pl(G));if(!f)continue;z+=f+`<path d="${pl(G)}" fill="#D6EEF8" fill-opacity=".5" stroke="#33444F" stroke-width="${ln}"/><path d="${pl([[a0+gw*.12,a+gh*.3,n],[a0+gw*.42,a+gh*.06,n],[a0+gw*.52,a+gh*.06,n],[a0+gw*.12,a+gh*.38,n]].map(q=>pt(...q)))}" fill="#fff" fill-opacity=".45"/>`;
+    if(c.pan)z+=`<path d="${pl(R(n,a+c.gh+48,c.ph-2*GV))}" fill="#EEF2F2" stroke="#33444F" stroke-width="${ln}"/>`;
+    /* ручка: вниз закрыто, вбок распахнуть, вверх проветривание */
+    if(!n&&c.act){const kk=c.k=="k",hx=kk?w/2:L?w-SG/2:SG/2,hy=kk?SG/2:h/2,b=(kk?Math.PI/2:0)+(kk?-1:1)*p.h*(L||kk?1:-1),ca=Math.cos(b),sa=Math.sin(b),H=(u,v)=>pt(hx+u*ca-v*sa,hy+u*sa+v*ca,45);z+=`<path d="${pl([H(-10,-14),H(10,-14),H(10,125),H(-10,125)])}" fill="#0E2230" stroke="#0E2230" stroke-width="${ln*2}" stroke-linejoin="round"/>`}}
+   top.push([p.s||p.t?1:0,z])}
+  s+=`<path d="${d}" fill="${col}" fill-rule="evenodd" stroke="#33444F" stroke-width="${ln}"/>`+g}
+ return`<defs><linearGradient id="oSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8CC8EC"/><stop offset="1" stop-color="#E9F6FC"/></linearGradient></defs>`+s+top.sort((a,b)=>a[0]-b[0]).map(q=>q[1]).join("")}
+let DM=0;
+function stop(){if(!DM)return;cancelAnimationFrame(DM);DM=0;$("oB").textContent="▶ Показать, как открывается";$("oC").textContent=""}
+function demo(){const o=O(),T=calc(o),P={},Z=[],ad=(d,k,f,a,b,t)=>Z.push({d,k,f,a,b,t}),hold=(d,t)=>Z.push({d,t}),H=Math.PI/2,OP=1.32,TI=.28;
+ for(const[F]of layout(o,T)){const L=F.C.filter(c=>c.op),done={};L.forEach((c,i)=>{const k=keyOf(F,c);if(done[k])return;const nm=F.d?"Дверь":L.length>1||T.F.length>1?`Створка ${i+1}`:"Створка";P[k]={s:0,t:0,h:0};
+   const mate=c.e.r=="s"?L[i+1]:c.e.l=="s"?L[i-1]:null;
+   if(mate){const m=keyOf(F,mate),act=c.act?k:m,pas=act==k?m:k,ac=act==k?c:mate;done[m]=1;P[m]={s:0,t:0,h:0};const na=ac==c?i+1:L.indexOf(mate)+1,np=ac==c?L.indexOf(mate)+1:i+1;
+    ad(400,act,"h",0,H,"Поворачиваем ручку");ad(1300,act,"s",0,OP,`Створка ${na} открывается первой`);ad(1300,pas,"s",0,OP,`Затем створка ${np}: проём открыт целиком`);hold(900,"Стойки посередине нет");ad(1100,pas,"s",OP,0,"Закрываем");ad(1100,act,"s",OP,0,"Закрываем");
+    if(ac.k=="to"){ad(500,act,"h",H,2*H,"Ручка вверх");ad(800,act,"t",0,TI,`Створка ${na} на проветривании`);hold(1000,`Створка ${na} на проветривании`);ad(700,act,"t",TI,0,"Закрываем");ad(600,act,"h",2*H,0,"Ручка вниз: закрыто")}else ad(400,act,"h",H,0,"Ручка вниз: закрыто");return}
+   if(c.k=="k"){ad(400,k,"h",0,H,"Поворачиваем ручку");ad(900,k,"t",0,TI*1.6,nm+" откидывается");hold(1000,nm+" на проветривании");ad(800,k,"t",TI*1.6,0,"Закрываем");ad(400,k,"h",H,0,"Закрыто");return}
+   ad(400,k,"h",0,H,"Ручка вбок");ad(1400,k,"s",0,OP,nm+" открывается");hold(900,nm+" открыта");ad(1200,k,"s",OP,0,"Закрываем");
+   if(c.k=="to"){ad(500,k,"h",H,2*H,"Ручка вверх");ad(800,k,"t",0,TI,nm+" на проветривании");hold(1000,nm+" на проветривании");ad(700,k,"t",TI,0,"Закрываем");ad(600,k,"h",2*H,0,"Ручка вниз: закрыто")}else ad(400,k,"h",H,0,"Ручка вниз: закрыто")})}
+ if(!Z.length){$("oC").textContent="Это окно глухое, оно не открывается.";return}
+ const sv=$("oD").querySelector("svg"),dm=sv.querySelector(".dm").outerHTML;let i=0,t0=0,cap="";$("oB").textContent="■ Остановить";
+ const step=t=>{if(!t0)t0=t;while(i<Z.length&&t-t0>=Z[i].d){const z=Z[i];if(z.k)P[z.k][z.f]=z.b;t0+=z.d;i++}
+  if(i>=Z.length){stop();return side()}const z=Z[i],q=(t-t0)/z.d,e=q<.5?2*q*q:1-(2-2*q)**2/2;if(z.k)P[z.k][z.f]=z.a+(z.b-z.a)*e;if(z.t!=cap)$("oC").textContent=cap=z.t;sv.innerHTML=scene(o,T,P)+dm;DM=requestAnimationFrame(step)};
+ DM=requestAnimationFrame(step);const b=$("oD").getBoundingClientRect();if(b.top<60)$("oD").scrollIntoView({block:"center",behavior:"smooth"})}
 /* ===== ЭКРАН ===== */
 const O=()=>S[A],opt=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${k}"${k==v?" selected":""}>${E(t)}</option>`).join(""),pr=(k,v,o)=>Object.entries(o).map(([a,t])=>`<button type="button" data-k="${k}" data-x="${a}" aria-pressed="${a==v}">${t}</button>`).join("");
 let CT;const ZL=o=>o.z=="n"?"":"проёма";
 function rows(o,T){const g=GL[o.g],L=[["Окно по чертежу",T.F.map(f=>`${f.d?"дверь ":""}${N(f.W)} × ${N(f.H)} мм`).join(" + ")],["Количество",o.q+" шт."],["Площадь",N(T.A,2)+" м²"],["Профиль",PR[o.p].n],["Стеклопакет",`${g.n}, ${g.f}`+(o.tz?", закалённый":"")],["Цвет",CO[o.c][0]],["Открывается",T.n.op?T.n.op+" шт.":"нет"],["Вес, примерно",N(T.kg)+" кг"],["Сопротивление теплопередаче, примерно",N(T.r,2)+" м²·°С/Вт"]],op=T.C.filter(c=>c.op&&!c.dr).length,W=o.R.length?o.W:o.d.w;
  if(o.lk&&T.n.op)L.push(["Замок безопасности",T.n.op+" шт."]);if(o.nt&&T.n.op)L.push(["Москитная сетка",T.n.op+" шт."]);if(o.sl&&o.R.length)L.push(["Подоконник",`${N(o.sd)} × ${N(W+100)} мм`]);if(o.ot&&o.R.length)L.push(["Отлив",`${N(o.od)} × ${N(W+50)} мм`]);if(o.sk)L.push(["Откосы",(()=>{let l;if(o.R.length&&o.d)l=W+o.d.w+2*o.d.h;else l=W+2*(o.R.length?o.H:o.d.h);return`${N(l/1000,1)} м, глубина ${N(o.kd)} мм`})()]);if(o.sub&&o.z!="n")L.push(["Подставочный профиль",N(T.F.reduce((s,f)=>s+f.W,0)/1000,2)+" м"]);L.push(["Монтаж",o.mt?"нужен":"не нужен"],["Где стоит",FL[o.fl]]);return L}
 function detail(o,T){const l=T.L;return`<table><tr><th>Деталь</th><th>мм</th><th>шт.</th></tr>${T.D.map(d=>`<tr><td>${d.n}</td><td>${typeof d.w=="number"?N(d.w):d.w}</td><td>${d.q}</td></tr>`).join("")}</table><p><b>Всего на одно окно:</b> рама ${N(l.p||0,1)} м, створка ${N(l.s||0,1)} м, импост ${N(l.m||0,1)} м${l.sh?`, штульп ${N(l.sh,1)} м`:""}, штапик ${N(l.b||0,1)} м, армирование ${N(l.ar||0,1)} м, уплотнение притвора ${N(l.se||0,1)} м.</p><small>Посчитано по вычетам одной системы 60 мм, без припуска на сварку и отходов. У каждого завода свои числа.</small>`}
-function side(){const o=O();CT=calc(o);$("oD").innerHTML=draw(o,CT,1);$("oW").innerHTML=CT.W.map(w=>`<p class="on${w[1]?" r":""}">${w[0]}</p>`).join("")||'<p class="on g">Размеры и створки в порядке.</p>';$("oR").innerHTML=`<table>${rows(o,CT).map(r=>`<tr><td>${r[0]}</td><td style="white-space:normal">${r[1]}</td></tr>`).join("")}</table>`;$("oL").innerHTML=detail(o,CT);
+function side(){stop();const o=O();CT=calc(o);$("oD").innerHTML=draw(o,CT,1);$("oW").innerHTML=CT.W.map(w=>`<p class="on${w[1]?" r":""}">${w[0]}</p>`).join("")||'<p class="on g">Размеры и створки в порядке.</p>';$("oR").innerHTML=`<table>${rows(o,CT).map(r=>`<tr><td>${r[0]}</td><td style="white-space:normal">${r[1]}</td></tr>`).join("")}</table>`;$("oL").innerHTML=detail(o,CT);
  $("oQ").innerHTML=o.z=="n"?"":`Окно закажем размером <b>${CT.F.map(f=>`${N(f.W)} × ${N(f.H)} мм`).join(" и ")}</b>. `+(o.z=="p"?"Со всех сторон оставлен зазор для пены по 10 мм":"Меряйте снаружи, между четвертями. Рама заходит за четверть на 20 мм с боков и сверху")+(o.sub?", снизу 30 мм на подставочный профиль.":".")+" Перед заказом размер проверяет замерщик.";keep()}
 const num=(l,k,v,a,b)=>`<label>${l}, мм<input type="number" inputmode="numeric" data-n="${k}" value="${v}" min="${a}" max="${b}" step="10"></label>`;
 function edit(){const o=O();let h="<h2>4. ";if(Q!="d"){const[i,j]=Q.split(".").map(Number);if(!o.R[i]||!o.R[i].c[j])Q=o.R.length?"0.0":"d"}if(Q=="d"&&!o.d)Q="0.0";
@@ -159,7 +196,7 @@ box.addEventListener("click",e=>{const g=e.target.closest("[data-c]");if(g&&!dra
  else if(a=="delc"){const r=o.R[i],w=r.c[j].w;r.c.splice(j,1);r.x.splice(Math.min(j,r.x.length-1),1);r.c[Math.max(0,j-1)].w+=w;fix(r);Q=i+"."+Math.max(0,j-1);edit();side()}
  else if(a=="top"||a=="bot"){const s=a=="top"?0:o.R.length-1,h=Math.max(100,Math.min(400,Math.round(o.R[s].h/30)*10));if(o.R[s].h<600)return say("Высоты не хватает: сначала увеличьте окно.");o.R[s].h-=h;const n=row(h,cell(o.W,a=="top"?"k":"f"));a=="top"?o.R.unshift(n):o.R.push(n);Q=(a=="top"?0:o.R.length-1)+".0";edit();side()}
  else if(a=="delr"){const h=o.R[i].h;o.R.splice(i,1);o.R[Math.max(0,i-1)].h+=h;Q="0.0";edit();side()}
- else if(a=="copy")copy(text(),"Описание скопировано.");else if(a=="link")copy(url(),"Ссылка скопирована. По ней откроются все ваши окна.");else if(a=="print")print();
+ else if(a=="copy")copy(text(),"Описание скопировано.");else if(a=="link")copy(url(),"Ссылка скопирована. По ней откроются все ваши окна.");else if(a=="print")print();else if(a=="demo"){if(DM){stop();side()}else demo()}
  else if(a=="chat"){const c=document.querySelector(".ac-b"),t=document.querySelector(".ac-f textarea");if(!c||!t)return copy(text(),"Чат не открылся. Заявка скопирована, пришлите её на info@alipo.ru.");let m=text();if(m.length>1950){m=m.slice(0,1900)+"\n… не поместилось, пришлю ссылку отдельно"}c.click();t.value=m;t.dispatchEvent(new Event("input"));say("Проверьте текст в чате, добавьте телефон или почту и нажмите «Отправить».")}});
 box.addEventListener("keydown",e=>{const g=e.target.closest&&e.target.closest("[data-c]");if(g&&(e.key=="Enter"||e.key==" ")){e.preventDefault();Q=g.dataset.c;edit();side()}});
 box.addEventListener("change",e=>{const t=e.target,d=t.dataset,o=O();if(d.n){upd(d.n,t.value);all()}else if(d.s){o[d.s]=/^(p|sub|tz)$/.test(d.s)?+t.value:t.value;side()}else if(d.b){o[d.b]=t.checked?1:0;side()}});
@@ -169,7 +206,7 @@ B.addEventListener("pointerdown",e=>{const t=e.target,v=t.dataset.v,h=t.dataset.
 B.addEventListener("pointermove",e=>{if(!drag||e.pointerId!=drag.id)return;const d=drag,x=((d.f=="w"?e.clientX:e.clientY)-d.p)/d.k,n=Math.min(d.s-100,Math.max(100,Math.round((d.v+x)/10)*10));if(n!=d.a[d.f]){d.a[d.f]=n;d.b[d.f]=d.s-n;d.m=1;side()}});
 const up=e=>{if(!drag||e.pointerId!=drag.id)return;const m=drag.m;if(!m){const r=B.querySelector("svg"),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(r.getScreenCTM().inverse());let F=CT.F[0],x0=O().d&&O().d.p=="l"?O().d.w:0;const c=F.C.find(c=>p.x-x0>=c.x&&p.x-x0<c.x+c.w&&p.y>=c.y&&p.y<c.y+c.h);if(c)Q=c.i+"."+c.j}edit();side();setTimeout(()=>drag=null)};B.addEventListener("pointerup",up);B.addEventListener("pointercancel",up);
 addEventListener("beforeprint",()=>{$("oP").innerHTML=S.map((o,i)=>{const T=calc(o);return`<section><h2>Окно ${i+1}, ${o.q} шт. Вид из комнаты</h2>${draw(o,T,0)}<table>${rows(o,T).map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table><p>alipo.ru, info@alipo.ru. Черновик, размеры проверяет замерщик.</p></section>`}).join("")});
-window.__okna={calc,get S(){return S}};all()})();
+window.__okna={calc,scene,get S(){return S}};all()})();
 </script>
 <div class="of2"><h2>Как это работает</h2><p>Выберите вид окна, введите размеры и нажмите на створки, чтобы поменять открывание. Сайт начертит окно, посчитает вес и проверит, не слишком ли велики створки.</p>
 <h2>Как измерить проём</h2><p>Измерьте ширину в трёх местах: вверху, посередине и внизу. Высоту слева, посередине и справа. Введите наименьшие числа. Если снаружи по краям проёма есть выступ в четверть кирпича, выберите «Проём с четвертью».</p>
