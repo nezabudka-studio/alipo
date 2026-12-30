@@ -159,7 +159,7 @@ def page(title, desc, canon, body, ld, ogimg=None, ogtype="website", thin=False)
 <meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{canon}"><meta property="og:site_name" content="ALIPO">{og}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>{CSS}</style>{METRIKA}<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script></head><body>
 <header><div class="w"><a class="logo" href="/" aria-label="ALIPO"><img src="/logo-white.svg" alt="ALIPO" height="34"></a><a href="/">Каталог</a><a href="mailto:info@alipo.ru" style="margin-left:auto">info@alipo.ru</a></div></header>{GNAV}
-<div class="w">{body}</div><footer><div class="w">ALIPO — сантехника, светильники, электротехника, обогрев труб, инструмент, дорожное оборудование. <a href="/">Каталог</a> · <a href="/dostavka.html">Доставка и оплата</a> · <a href="/about.html">О компании</a> · <a href="/offer.html">Оферта</a> · <a href="/privacy.html">Конфиденциальность</a> · <a href="mailto:info@alipo.ru">info@alipo.ru</a></div></footer></body></html>"""
+<div class="w">{body}</div><footer><div class="w">ALIPO — сантехника, светильники, электротехника, обогрев труб, инструмент, дорожное оборудование. <a href="/">Каталог</a> · <a href="/dostavka.html">Доставка и оплата</a> · <a href="/about.html">О компании</a> · <a href="/offer.html">Оферта</a> · <a href="/privacy.html">Конфиденциальность</a> · <a href="mailto:info@alipo.ru">info@alipo.ru</a></div></footer><script defer src="/chat.js"></script></body></html>"""
 
 def crumbs(items):
     ld = {'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':i+1,'name':n,'item':BASE+u} for i,(n,u) in enumerate(items)]}
@@ -188,6 +188,8 @@ def write(rel, text):
     if WAS.get(rel) != hash(text): CHG.add(f'{BASE}/{rel}/')
 
 urls = [(BASE + '/', '1.0')]
+import konstruktor, elektroproekt; KON = konstruktor.build(P, ROOT); ELP = elektroproekt.build(P, ROOT)
+KBAN = '<p style="margin:14px 0"><a class="btn" href="/konstruktor-rozetok/">Собрать набор розеток и рамок в конструкторе</a></p>' if KON else ''
 cslug = {c: slug(c) for c in cats}; sslug = {}
 for c, subs in cats.items():
     for s in subs: sslug[(c, s)] = cslug[c] + '/' + slug(s) if s != c else cslug[c]
@@ -275,7 +277,7 @@ def listing(title, rel, path, items, intro, subs=None, key=None, root='c', more=
             graph.append({'@type':'FAQPage','mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q, a in tx['faq']]})
         extra += '</section>'
     if root == 'c' and items and pg == 1: more += art_block([items[0]['cat']])
-    body = f'{bc}<h1>{E(title)}</h1><p>{E(intro)}</p><div>{sl}</div><p>{plural(total)}</p><div class="grid">{cards}</div>{pager}{more}{extra}'
+    body = f'{bc}<h1>{E(title)}</h1><p>{E(intro)}</p><div>{sl}</div>{KBAN if root == 'c' and pg == 1 and allitems and allitems[0]['cat'] == 'Розетки и выключатели' else ''}<p>{plural(total)}</p><div class="grid">{cards}</div>{pager}{more}{extra}'
     ld = {'@context':'https://schema.org','@graph':graph}
     write(root + '/' + rel, page(f'{title} — купить, цены{f", страница {pg}" if pg > 1 else ""} | ALIPO', f'{title}{f", страница {pg}" if pg > 1 else ""}: {plural(total)} с ценами и наличием. Интернет-магазин ALIPO, доставка по России.', BASE+f'/{root}/{rel}/', body, ld))
     urls.append((BASE + f'/{root}/{rel}/', '0.8' if pg == 1 else '0.4'))
@@ -385,6 +387,23 @@ bc, bld = crumbs([('Главная','/'), ('Статьи','/stati/')])
 write('stati', page('Статьи: как выбрать сантехнику, свет и обогрев | ALIPO', 'Советы ALIPO по выбору: греющий кабель для трубы, смеситель для ванной и кухни, люстра по площади комнаты.', BASE + '/stati/', f'{bc}<h1>Статьи</h1><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">' + ''.join(f'<a class="it" href="/stati/{a["slug"]}/"><b style="margin:0 0 8px;font-size:18px">{E(a["title"])}</b><span>{E(a["desc"])}</span></a>' for a in ART) + '</div>',
       {'@context':'https://schema.org','@graph':[{'@type':'CollectionPage','name':'Статьи','url':BASE + '/stati/'}, bld]}))
 urls.append((BASE + '/stati/', '0.6')); print('stati', len(ART))
+# конструктор розеток и выключателей: tools/konstruktor.py; файл лежит на диске, его выкладывает yc_deploy.py вместе с главной
+def tool_page(rel, name, title, desc, lead, body):
+    bc, bld = crumbs([('Главная','/'), (name, f'/{rel}/')]); u = f'{BASE}/{rel}/'
+    h = page(title, desc, u, f'{bc}<h1>{E(name)}</h1><p style="max-width:72ch">{E(lead)}</p>' + body,
+        {'@context':'https://schema.org','@graph':[{'@type':'WebApplication','name':name,'url':u,'applicationCategory':'UtilitiesApplication','operatingSystem':'Любая','offers':{'@type':'Offer','price':'0','priceCurrency':'RUB'}}, bld]})
+    f = os.path.join(ROOT, rel, 'index.html'); os.makedirs(os.path.dirname(f), exist_ok=True)
+    if not os.path.exists(f) or open(f, encoding='utf-8').read() != h: CHG.add(u); open(f, 'w', encoding='utf-8').write(h)
+    urls.append((u, '0.9'))
+if KON: tool_page('konstruktor-rozetok', 'Конструктор розеток и выключателей', 'Конструктор розеток и выключателей: расчёт набора | ALIPO',
+    'Выберите серию и цвет, укажите число розеток, выключателей, терморегуляторов и рамок. Конструктор подберёт товары, посчитает цену и проверит наличие.',
+    'Укажите, сколько розеток, выключателей и терморегуляторов нужно в дом. Конструктор подберёт механизмы и рамки одной серии, проверит, что всё сходится, и посчитает сумму.', KON[0])
+if ELP: tool_page('elektroproekt', 'Соберите электропроект сами', 'Соберите электропроект дома сами: расчёт щита и кабеля | ALIPO',
+    'Добавьте комнаты и технику: сайт разложит розетки и свет по линиям, подберёт кабель, автоматы и щит и посчитает стоимость материалов.',
+    'Добавьте комнаты и технику. Сайт разложит всё по линиям, подберёт кабель, дифавтоматы и щит и посчитает стоимость материалов.', ELP[0])
+if ELP: tool_page('plan', 'Нарисуйте план помещения', 'Нарисовать план квартиры, дома, офиса или магазина с розетками | ALIPO',
+    'Бесплатная доска для плана: нарисуйте комнаты, двери и окна, поставьте розетки, свет и щит. Сайт посчитает кабель и материалы.',
+    'Нарисуйте квартиру, дом, офис или магазин: комнаты, двери, окна, розетки и свет. Сайт посчитает по рисунку кабель, автоматы и щит.', elektroproekt.plan(ROOT, ELP[1], KON and KON[1]))
 
 # переадресация со старых мелких подразделов (GitHub Pages не умеет 301)
 nr = 0
@@ -437,7 +456,7 @@ open(os.path.join(ROOT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nDis
 # каталог-ссылки для главной (видимы поисковикам без JS)
 nav = '<nav id="seo-cats"><h2>Каталог</h2>' + ''.join(f'<p><a href="/c/{cslug[c]}/"><b>{E(c)}</b></a>: ' + ', '.join(f'<a href="/c/{sslug[(c,s)]}/">{E(s)}</a>' for s in (sorted(subs) if any(p.get('br') != 'HLT' for p in next(iter(subs.values()))) else sorted(sorted(subs, key=lambda x: -len(subs[x]))[:15])) if sslug[(c,s)] != cslug[c]) + '</p>' for c, subs in cats.items()) + '</nav>'
 nav = re.sub(r'^.*?</h2>', '', nav, flags=re.S); lines = {c: l for c, l in zip(cats, re.findall(r'<p>.*?</p>', nav, re.S))}
-nav = '<nav id="seo-cats"><h2>Каталог</h2>' + ''.join(f'<h3><a href="/c/{g["u"]}/">{E(g["n"])}</a></h3>' + ''.join(lines[c] for c in g['c'] if c in lines) for g in GR) + '<h3><a href="/podborki/">Подборки</a></h3><p>' + pb_links([(s, t) for s, t, v in PB]) + '</p><h3><a href="/stati/">Статьи</a></h3><p>' + ' · '.join(f'<a href="/stati/{a["slug"]}/">{E(a["title"])}</a>' for a in ART[:12]) + '</p></nav>'
+nav = '<nav id="seo-cats"><h2>Каталог</h2>' + ''.join(f'<h3><a href="/c/{g["u"]}/">{E(g["n"])}</a></h3>' + ''.join(lines[c] for c in g['c'] if c in lines) for g in GR) + ('<h3><a href="/konstruktor-rozetok/">Конструктор розеток и выключателей</a></h3>' if KON else '') + ('<h3><a href="/elektroproekt/">Соберите электропроект сами</a></h3><h3><a href="/plan/">Нарисуйте план помещения</a></h3>' if ELP else '') + '<h3><a href="/podborki/">Подборки</a></h3><p>' + pb_links([(s, t) for s, t, v in PB]) + '</p><h3><a href="/stati/">Статьи</a></h3><p>' + ' · '.join(f'<a href="/stati/{a["slug"]}/">{E(a["title"])}</a>' for a in ART[:12]) + '</p></nav>'
 ih = re.sub(r'<nav id="seo-cats">.*?</nav>', lambda m: nav, ih, flags=re.S); open(ip, 'w', encoding='utf-8').write(ih)
 p4 = os.path.join(ROOT, '404.html'); h4 = open(p4, encoding='utf-8').read()
 open(p4, 'w', encoding='utf-8').write(re.sub(r'<nav id="seo-cats">.*?</nav>', lambda m: nav.replace('<h2>Каталог</h2>', '<h2>Разделы каталога</h2>'), h4, flags=re.S))

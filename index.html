@@ -86,7 +86,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 <section class="hero"><div class="wrap">
   <h1>Сантехника, свет и инженерное оборудование для дома, стройки и производства</h1>
   <p>Смесители и душевые системы Wonzon &amp; Woghand, полотенцесушители, тёплый пол, люстры и светильники Lussole, электротехника HLT, греющий кабель для труб, измерительный инструмент, дорожное оборудование и KNX для умного дома. Счёт для юрлиц.</p>
-  <div class="perks"><span>Доставка по России</span><span>Оплата по СБП или счёту</span><span>Наличие на складе на сайте</span><span><a href="#" onclick="openDocs();return false" style="color:#fff">Каталоги и сертификаты</a></span></div>
+  <div class="perks"><span>Доставка по России</span><span>Оплата по СБП или счёту</span><span>Наличие на складе на сайте</span><span><a href="/konstruktor-rozetok/" style="color:#fff">Конструктор розеток</a></span><span><a href="/elektroproekt/" style="color:#fff">Соберите электропроект сами</a></span><span><a href="/plan/" style="color:#fff">Нарисуйте план помещения</a></span><span><a href="#" onclick="openDocs();return false" style="color:#fff">Каталоги и сертификаты</a></span></div>
 </div></section>
 
 <div class="wrap layout">
@@ -96,7 +96,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
     <div class="bar"><h2 id="title">Все товары</h2>
       <span id="found" style="color:var(--muted);font-size:14px"></span></div>
     <div class="fbar" id="fbar"><select id="subsel" aria-label="Подраздел"></select><select id="brsel" aria-label="Бренд"></select><span class="pr2"><input id="pmin" type="number" min="0" inputmode="numeric" placeholder="Цена от" aria-label="Цена от, рублей"><input id="pmax" type="number" min="0" inputmode="numeric" placeholder="до" aria-label="Цена до, рублей"></span><label class="chk"><input type="checkbox" id="instock"> В наличии</label><select id="sort" aria-label="Сортировка"><option value="">По популярности</option><option value="asc">Сначала дешевле</option><option value="desc">Сначала дороже</option></select></div>
-    <div class="grid" id="grid"></div><button id="more" class="primary" style="max-width:320px;display:block;margin:20px auto">Показать ещё</button>
+    <p id="kbn" hidden style="background:#fff;border:1px solid #DDE6E6;border-radius:12px;padding:14px 18px;margin:0 0 16px"><a href="/konstruktor-rozetok/" style="font-weight:700">Конструктор розеток и выключателей</a><br>Укажите количество, и он подберёт механизмы и рамки одной серии и посчитает сумму.<br><a href="/elektroproekt/" style="font-weight:700">Соберите электропроект сами</a><br>Добавьте комнаты и технику, и сайт посчитает кабель, автоматы и щит.<br><a href="/plan/" style="font-weight:700">Нарисуйте план помещения</a><br>Комнаты, двери, розетки и свет на доске, а сайт посчитает материалы по рисунку.</p><div class="grid" id="grid"></div><button id="more" class="primary" style="max-width:320px;display:block;margin:20px auto">Показать ещё</button>
   </main>
 </div>
 
@@ -188,7 +188,7 @@ function draw(){const q=qi().value.toLowerCase().trim(),home=isHome(),l=home?(M?
  const single=cat[0]!="#"&&cat[0]!="@"&&cat!="all"&&cat!="home";
  if(single)opts(subsel,"Все подразделы",FC.subs||[],sub);else subsel.style.display="none";
  opts(brsel,"Все бренды",FC.brs||[],brsel.value);
- title.textContent=q?`Поиск: «${q}»`:(cat==="all"?"Все товары":cat[0]==="#"?cat.slice(1):cat==="@new"||cat==="home"?"Новинки":cat==="@sale"?"Акция −30%":NAME[cat]||cat);
+ kbn.hidden=!!q||!(cat==="Розетки и выключатели"||cat==="#Электротехника");title.textContent=q?`Поиск: «${q}»`:(cat==="all"?"Все товары":cat[0]==="#"?cat.slice(1):cat==="@new"||cat==="home"?"Новинки":cat==="@sale"?"Акция −30%":NAME[cat]||cat);
  found.textContent=home||busy||err?"":N.toLocaleString("ru-RU")+" "+plur(N)+(q&&(FC.drop||[]).length&&N?" · не всё из запроса нашлось, показаны похожие":"");
  grid.innerHTML=l.map(p=>`<div class="item">${p.b?`<span class="badge ${p.b}">${p.b=="new"?"Новинка":"−30%"}</span>`:""}<div class="pic" onclick="openP('${p.sku}')">${thumb(p)?`<img loading="lazy" src="${esc(thumb(p))}" alt="${esc(p.name)}">`:ICON[p.cat]}</div><h3 onclick="openP('${p.sku}')">${esc(p.name)}</h3><div class="sku">Арт. ${esc(p.a||p.sku)}</div>${av(p)}<div class="price">${rub(p.price)} ${p.old?`<s>${rub(p.old)}</s>`:""}<small> / ${p.unit||"шт"}</small></div><button class="add" onclick="add('${p.sku}')">В корзину</button></div>`).join("")||(err?`<p>Поиск временно не отвечает. <button class="add" style="display:inline-block;width:auto;padding:8px 16px" onclick="render()">Повторить</button> или выберите раздел в списке внизу страницы.</p>`:busy||(home&&!M)?"<p>Загружаем каталог…</p>":"<p>Ничего не найдено. Измените фильтры или напишите нам на info@alipo.ru — подберём.</p>");
  more.style.display=!busy&&(home?!!M:P.length<N)?"":"none";more.textContent=home?"Все новинки":"Показать ещё"}
@@ -250,5 +250,5 @@ function cartLoad(){const k=Object.keys(cart);if(!k.length)return Promise.resolv
 cartLoad().then(()=>{if(location.hash=="#cart")openCart()});
 fetch("meta.json?v="+CATV).then(r=>r.json()).then(m=>{M=m;keep(m.home)}).catch(()=>{}).then(()=>{renderCats();const h=location.hash;if(h.startsWith("#k="))route();else if(h.startsWith("#q=")){qi().value=decodeURIComponent(h.slice(3));render()}else draw()});
 </script>
-</body>
+<script defer src="/chat.js"></script></body>
 </html>
