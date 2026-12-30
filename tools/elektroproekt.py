@@ -26,7 +26,13 @@ def build(P, root):
     t = open(os.path.join(root, 'tools', 'elektroproekt.html'), encoding='utf-8').read(); css = re.search(r'<style>.*?</style>', open(os.path.join(root, 'tools', 'konstruktor.html'), encoding='utf-8').read(), re.S)[0]
     return css + t.replace('/*DATA*/', json.dumps(D, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')), D
 
-def plan(root):  # доска для плана: комнаты и техника те же, что в электропроекте
+def plan(root, D, K=None):  # доска для плана: комнаты и техника те же, что в электропроекте
     e = open(os.path.join(root, 'tools', 'elektroproekt.html'), encoding='utf-8').read(); t = open(os.path.join(root, 'tools', 'plan.html'), encoding='utf-8').read()
     qt = '\n'.join(re.search(r'^const %s=.*?\};$' % k if k == 'Q' else r'^const %s=.*?\};' % k, e, re.M)[0] for k in 'QT')
-    return t.replace('/*QT*/', qt)
+    calc = re.search(r'/\* РАСЧЁТ.*?\*/\n(.*?)/\* КОНЕЦ РАСЧЁТА \*/', e, re.S)[1]; D = dict(D)
+    s = next((c['t'] for x in (K or {}).get('s', []) if x['id'] == 'atlas' for c in x['c'] if c['n'] == 'Белый'), {})  # розетки для спецификации: белый AtlasDesign
+    D.update({k: s[k] for k in ('sock', 'sw1', 'f1', 'f2', 'f3', 'f4', 'f5') if k in s})
+    if (K or {}).get('box', {}).get('st'): D['box'] = K['box']['st']
+    D = {k: {x: v[x] for x in 'snpqu'} for k, v in D.items()}
+    js = open(os.path.join(root, 'tools', 'plan_sheets.js'), encoding='utf-8').read()
+    return t.replace('/*QT*/', qt).replace('/*SHEETS*/', js.replace('/*CALC*/', calc).replace('/*DATA*/', json.dumps(D, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')))
