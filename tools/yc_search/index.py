@@ -9,6 +9,12 @@ def stem(w):
     return re.sub(r'(иями|ями|ами|ого|его|ому|ему|ыми|ими|ием|иях|ая|яя|ое|ее|ые|ие|ый|ий|ой|ую|юю|ых|их|ым|им|ом|ем|ов|ев|ей|ах|ях|ам|ям|а|я|ы|и|о|е|у|ю|ь)$', '', w)
 def words(s):
     return [stem(w) if not re.search(r'\d', w) else w.translate(LOOK) for w in re.findall(r'[a-zа-я0-9]+', s.lower().replace('ё', 'е').replace('×', 'x'))]
+# марки, которые набирают по-русски; ищем оба написания
+RU = {'дкс': 'dkc', 'иэк': 'iek', 'иек': 'iek', 'экф': 'ekf', 'екф': 'ekf', 'абб': 'abb', 'шнейдер': 'schneider', 'шнайдер': 'schneider', 'легранд': 'legrand', 'легран': 'legrand', 'рексант': 'rexant', 'ферон': 'feron', 'люссол': 'lussole', 'леденц': 'ledvance', 'ледванс': 'ledvance', 'навигатор': 'navigator', 'валфекс': 'valfex', 'тдм': 'tdm', 'осрам': 'osram', 'филипс': 'philips', 'гаусс': 'gauss', 'одеон': 'odeon', 'майтон': 'maytoni', 'майтони': 'maytoni', 'ситилюкс': 'citilux', 'кнх': 'knx', 'эра': 'era'}
+RU = {f(stem(k)): v for k, v in RU.items() for f in (str, lambda x: x.translate(LOOK))}
+KEY = dict(zip("йцукенгшщзхъфывапролджэячсмитьбю", "qwertyuiop[]asdfghjkl;'zxcvbnm,.")); YEK = {v: k for k, v in KEY.items()}
+def swap(w): return ''.join(KEY.get(c, c) for c in w) if re.search('[а-я]', w) else ''.join(YEK.get(c, c) for c in w)  # забыли сменить раскладку
+CODE = lambda w: len(re.findall(r'\d', w)) >= 3 and w[-1] != '*'  # похоже на артикул
 STOP = {'для', 'на', 'в', 'с', 'и', 'из', 'под', 'от', 'по', 'со', 'к', 'у'}
 def db():
     if S['db'] and time.time() - S['t'] < 300: return S['db']
@@ -26,20 +32,29 @@ def db():
 def search(g):
     D = db(); W = []; A = []; drop = []; fix = []; Q = set()
     ws = [w for w in dict.fromkeys(words(g.get('q', '')[:120])) if w not in STOP][:8]; T = []
+    if any(CODE(w) for w in ws): ws = [w for w in ws if w not in ('арт', 'артикул', 'код')]
     hit = lambda m: D.execute('select 1 from f where f match ? limit 1', (m,)).fetchone()
-    for w in ws:
-        x = f'"{w}"'
-        if hit(x): T.append(x)
+    q0 = []
+    for w in ws:  # DKC51320 без пробела: делим, если целиком такого нет
+        m = re.fullmatch(r'([a-zа-я]{2,})(\d{3,}[a-zа-я0-9]*)', w)
+        q0 += [stem(m[1]), m[2]] if m and not hit(f'"{w}"*') else [w]
+    for w in dict.fromkeys(q0):
+        x = f'"{w}"'; r = RU.get(w)
+        if r and hit(f'"{r}"'): T.append(f'({x} OR "{r}")')
+        elif hit(x): T.append(x)
         elif len(w) > 1 and hit(x + '*'): T.append(x + '*')
         else:  # опечатка: ближайшее слово из каталога
             m = difflib.get_close_matches(w, [v for v in S['V'] if abs(len(v) - len(w)) < 3], 5, 0.78) if re.fullmatch('[а-я]{4,}', w) else []
             if m: m = max(m, key=lambda v: (round(difflib.SequenceMatcher(None, v, w).ratio(), 1), S['V'][v])); T.append(f'"{m}"'); w = m; fix.append(m)
-            else: drop.append(w); continue
+            else:
+                v = next((v for v in (w.translate(LOOK), *(words(swap(w)) or [''])[:1]) if len(v) > 1 and v != w and hit(f'"{v}"')), None)  # русские буквы вместо латинских или не та раскладка
+                if not v: drop.append(w); continue
+                T.append(f'"{v}"'); w = v; fix.append(v)
         Q.add(w)
     if ws and not T: return {'n': 0, 'items': [], 'subs': [], 'brs': [], 'drop': drop}
-    if len(T) > 1 and not hit(' '.join(T)):  # вместе не встречаются: убираем одно слово, чтобы нашлось больше всего
-        c = [(D.execute('select count(*) from f where f match ?', (' '.join(T[:i] + T[i + 1:]),)).fetchone()[0], i) for i in range(len(T))]; i = max(c)[1]; drop.append(T.pop(i).strip('"*'))
-    if T: W.append('id in (select rowid from f where f match ?)'); A.append(' '.join(T))
+    if len(T) > 1 and not hit(' AND '.join(T)):  # вместе не встречаются: убираем одно слово, чтобы нашлось больше всего
+        c = [(D.execute('select count(*) from f where f match ?', (' AND '.join(T[:i] + T[i + 1:]),)).fetchone()[0], i) for i in range(len(T)) if not CODE(T[i]) or all(map(CODE, T))]; i = max(c)[1]; drop.append(re.sub(r'["*()]| OR .*', '', T.pop(i)))
+    if T: W.append('id in (select rowid from f where f match ?)'); A.append(' AND '.join(T))
     nid = lambda v: S['N'].get(v, -1)
     if g.get('c'):
         c = [nid(x) for x in g['c'].split('|')][:40]; W.append(f"c in ({','.join('?' * len(c))})"); A += c

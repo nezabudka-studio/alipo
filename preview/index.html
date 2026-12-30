@@ -19,7 +19,7 @@ header{background:var(--acc2);color:#fff;position:sticky;top:0;z-index:10}
 .top{display:flex;align-items:center;gap:16px;height:64px}
 .logo{font-weight:800;font-size:24px;letter-spacing:1px;text-decoration:none;display:flex;align-items:center;gap:8px}
 .logo b{background:var(--acc);color:var(--acc2);border-radius:6px;padding:0 6px}
-.search{flex:1;display:flex}.search input{flex:1;padding:10px 12px;border:0;border-radius:6px;font-size:15px}
+.search{flex:1;display:flex;margin:0;min-width:0}.search input{flex:1;min-width:0;padding:10px 12px;border:0;border-radius:6px 0 0 6px;font-size:15px;-webkit-appearance:none;appearance:none}.search button{border:0;background:#FFB800;color:#0E2230;border-radius:0 6px 6px 0;width:48px;cursor:pointer;display:grid;place-items:center}
 .phone{font-weight:600;white-space:nowrap}
 .cartbtn{background:#fff;color:var(--acc2);border:0;border-radius:6px;padding:10px 14px;font-weight:700;white-space:nowrap}
 .hero{background:#0E2230;color:#fff;padding:28px 0}
@@ -79,7 +79,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 <header><div class="wrap top">
   <a class="logo" href="/" aria-label="ALIPO"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 104" height="34" aria-hidden="true"><g transform="translate(0,4)"><rect width="96" height="96" rx="24" fill="#FFFFFF"/><path d="M48 14C48 14 22 44 22 61a26 26 0 0 0 52 0C74 44 48 14 48 14Z" fill="#007F7A"/><path d="M53 38L37 63h11l-4 19 17-27H50z" fill="#FFFFFF"/></g><g transform="translate(118,0)"><g fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"><circle cx="30" cy="56" r="18"/><path d="M48 38v42M70 14v66M90 40v40M112 40v58"/><circle cx="130" cy="56" r="18"/><circle cx="178" cy="56" r="18"/></g><circle cx="90" cy="20" r="8" fill="#FFB800"/></g></svg>
 </a>
-  <div class="search"><input id="q" placeholder="Поиск: смеситель, шина на DIN-рейку, греющий кабель, штангенциркуль…"></div>
+  <form class="search" role="search" onsubmit="go(event)"><input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Поиск по названию или артикулу" placeholder="Название или артикул: смеситель, DKC 51320…"><button aria-label="Найти"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg></button></form>
   <a class="phone" href="mailto:info@alipo.ru">info@alipo.ru</a>
   <button class="cartbtn" onclick="openCart()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11h10.2L20 8H6"/><circle cx="9" cy="19" r="1.3"/><circle cx="16" cy="19" r="1.3"/></svg> <span id="cc">0</span> · <span id="cs">0 ₽</span></button>
 </div></header>
@@ -183,7 +183,9 @@ function renderTiles(show){const g=cat[0]=="#"?grpOf(cat):null;tiles.style.displ
 tiles.onclick=e=>{const b=e.target.closest(".tile");if(b)setCat(b.dataset.c)};
 function opts(el,all,L,v){el.innerHTML=`<option value="">${all}</option>`+L.map(s=>`<option value="${esc(s)}" ${s===v?"selected":""}>${esc(s)}</option>`).join("");el.style.display=L.length>1||v?"":"none"}
 const isHome=()=>cat==="home"&&!qi().value.trim(),qi=()=>document.getElementById("q");
-let tmr=0,rq=0;
+let tmr=0,rq=0,WIDE="";
+/* Enter или лупа: сразу ищем и показываем результат, на телефоне прячем клавиатуру */
+function go(e){e.preventDefault();render();if(qi().value.trim()){if(matchMedia("(pointer:coarse)").matches)qi().blur();scrollTo({top:document.querySelector(".layout").offsetTop-document.querySelector("header").offsetHeight+8})}}
 function render(){clearTimeout(tmr);draw();if(isHome())return;load(0)}
 function later(){clearTimeout(tmr);tmr=setTimeout(()=>{draw();if(!isHome())load(0)},250)}
 /* запрос к поиску; ответ на устаревший запрос отбрасываем */
@@ -191,14 +193,18 @@ function load(off){const id=++rq,q={a:"s",off,n:48},t=qi().value.trim();if(t)q.q
  if(cat[0]==="#"&&grpOf(cat))q.c=grpOf(cat).c.join("|");else if(cat==="@new"||cat==="@sale")q.t=cat.slice(1);else if(cat!=="all"&&cat!=="home")q.c=cat;
  if(sub)q.s=sub;if(brsel.value)q.b=brsel.value;if(pmin.value)q.min=pmin.value;if(pmax.value)q.max=pmax.value;if(instock.checked)q.av=1;if(sort.value)q.o=sort.value;
  busy=1;err=0;if(!off)grid.style.opacity=.5;
- api(q).catch(()=>new Promise(r=>setTimeout(r,1200)).then(()=>api(q))).then(d=>{if(id!==rq)return;busy=0;keep(d.items);P=off?P.concat(d.items):d.items;N=d.n;FC=d;grid.style.opacity="";draw()}).catch(()=>{if(id!==rq)return;busy=0;err=1;if(!off)P=[];grid.style.opacity="";draw()})}
+ api(q).catch(()=>new Promise(r=>setTimeout(r,1200)).then(()=>api(q))).then(d=>{if(id!==rq)return;
+  /* в открытом разделе или с фильтром ничего нет: ищем по всему каталогу */
+  if(!off&&t&&!d.n&&(q.c||q.t||q.s||q.b||q.min||q.max||q.av)){const w=cat!="all"&&cat!="home"?"В этом разделе не нашлось, показан весь каталог":"С фильтрами не нашлось, показаны все";return api({a:"s",off:0,n:48,q:t}).then(a=>{if(id!==rq)return;if(a.n){cat="home";sub="";resetF();instock.checked=false;history.replaceState(null,"",location.pathname);renderCats();d=a}ok(d);WIDE=a.n?w:"";draw()})}
+  ok(d);draw()}).catch(()=>{if(id!==rq)return;busy=0;err=1;if(!off)P=[];grid.style.opacity="";draw()});
+ function ok(d){busy=0;WIDE="";keep(d.items);P=off?P.concat(d.items):d.items;N=d.n;FC=d;grid.style.opacity=""}}
 function draw(){const q=qi().value.toLowerCase().trim(),home=isHome(),l=(proj.hidden=!home,home)?(M?M.home:[]):P;
  fbar.style.display=home?"none":"";renderTiles(!q);
  const single=cat[0]!="#"&&cat[0]!="@"&&cat!="all"&&cat!="home";
  if(single)opts(subsel,"Все подразделы",FC.subs||[],sub);else subsel.style.display="none";
  opts(brsel,"Все бренды",FC.brs||[],brsel.value);
  kbn.hidden=!!q||!(["Розетки и выключатели","#Электротехника","Кабель и провод","Модульная автоматика","Щиты и корпуса","Щитовые аксессуары","KNX и умный дом","Тёплый пол","Лотки, трубы и кабель-каналы"].includes(cat));title.textContent=q?`Поиск: «${q}»`:(cat==="all"?"Все товары":cat[0]==="#"?cat.slice(1):cat==="@new"||cat==="home"?"Новинки":cat==="@sale"?"Акция −30%":NAME[cat]||cat);
- found.textContent=home||busy||err?"":N.toLocaleString("ru-RU")+" "+plur(N)+(q&&(FC.drop||[]).length&&N?" · не всё из запроса нашлось, показаны похожие":"");
+ found.textContent=home||busy||err?"":N.toLocaleString("ru-RU")+" "+plur(N)+(q&&(FC.drop||[]).length&&N?" · не всё из запроса нашлось, показаны похожие":"")+(q&&WIDE?" · "+WIDE:"");
  grid.innerHTML=l.map(p=>`<div class="item">${p.b?`<span class="badge ${p.b}">${p.b=="new"?"Новинка":"−30%"}</span>`:""}<div class="pic" onclick="openP('${p.sku}')">${thumb(p)?`<img loading="lazy" src="${esc(thumb(p))}" alt="${esc(p.name)}">`:ICON[p.cat]}</div><h3 onclick="openP('${p.sku}')">${esc(p.name)}</h3><div class="sku">Арт. ${esc(p.a||p.sku)}</div>${av(p)}<div class="price">${rub(p.price)} ${p.old?`<s>${rub(p.old)}</s>`:""}<small> / ${p.unit||"шт"}</small></div><button class="add" onclick="add('${p.sku}')">В корзину</button></div>`).join("")||(err?`<p>Поиск временно не отвечает. <button class="add" style="display:inline-block;width:auto;padding:8px 16px" onclick="render()">Повторить</button> или выберите раздел в списке внизу страницы.</p>`:busy||(home&&!M)?"<p>Загружаем каталог…</p>":"<p>Ничего не найдено. Измените фильтры или напишите нам на info@alipo.ru — подберём.</p>");
  more.style.display=!busy&&(home?!!M:P.length<N)?"":"none";more.textContent=home?"Все новинки":"Показать ещё"}
 function thumb(p){return p.ph?`https://img.alipo.ru/${encodeURIComponent(p.sku)}/t.jpg`:p.img}
@@ -257,7 +263,7 @@ renderCats();draw();upd();
 /* товары корзины: проверяем, что они ещё есть, и берём свежие цены */
 function cartLoad(){const k=Object.keys(cart);if(!k.length)return Promise.resolve();return api({a:"i",k:k.join("|")}).then(d=>{keep(d.items);STK=d.stk;k.forEach(x=>{if(!BY[x])delete cart[x]});save();upd()}).catch(()=>{})}
 cartLoad().then(()=>{if(location.hash=="#cart")openCart()});
-fetch("meta.json?v="+CATV).then(r=>r.json()).then(m=>{M=m;keep(m.home)}).catch(()=>{}).then(()=>{renderCats();const h=location.hash;if(h.startsWith("#k="))route();else if(h.startsWith("#q=")){qi().value=decodeURIComponent(h.slice(3));render()}else draw()});
+fetch("meta.json?v="+CATV).then(r=>r.json()).then(m=>{M=m;keep(m.home)}).catch(()=>{}).then(()=>{renderCats();const h=location.hash;if(h.startsWith("#k="))route();else if(h.startsWith("#q=")||new URLSearchParams(location.search).get("q")){try{qi().value=h.startsWith("#q=")?decodeURIComponent(h.slice(3)):new URLSearchParams(location.search).get("q").slice(0,120)}catch(e){}render()}else draw()});
 </script>
 <script defer src="/chat.js"></script></body>
 </html>
