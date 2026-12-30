@@ -40,6 +40,7 @@ def plan(root, D, K=None):  # доска для плана: комнаты и т
     s = next((c['t'] for x in (K or {}).get('s', []) if x['id'] == 'atlas' for c in x['c'] if c['n'] == 'Белый'), {})  # розетки для спецификации: белый AtlasDesign
     D.update({k: s[k] for k in ('sock', 'sw1', 'sw2', 'sw3', 'f1', 'f2', 'f3', 'f4', 'f5') if k in s})
     if (K or {}).get('box', {}).get('st'): D['box'] = K['box']['st']
+    if (K or {}).get('box', {}).get('gk'): D['boxg'] = K['box']['gk']
     if (K or {}).get('solo'): D['term'] = K['solo']
     D = {k: {x: v.get(x, '') for x in 'snpqua'} for k, v in D.items()}; D['mat'] = M
     js = open(os.path.join(root, 'tools', 'plan_sheets.js'), encoding='utf-8').read()
