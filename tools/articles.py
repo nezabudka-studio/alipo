@@ -26,7 +26,7 @@ def fill(text, P, rub, plural_pos):
         if k == 'med': v = sub(a[0]); return f'{rub(round(v[len(v)//2], -2))} ₽' if v else '\0'
         if k in ('rngs', 'meds'):
             c, _, s_ = a[0].partition('|'); v = sorted(p['price'] for p in P if p['cat'] == c and (not s_ or p.get('sub') == s_))
-            return '\0' if not v else f'{rub(v[0])} – {rub(v[-1])} ₽' if k == 'rngs' else f'{rub(round(v[len(v)//2], -2))} ₽'
+            return '\0' if not v else f'{rub(v[0])} – {rub(v[-1])} ₽' if k == 'rngs' else f'{rub(int(round(v[len(v)//2], -2)))} ₽'
         if k == 'mat': return plural_pos(sum(p['cat'] == 'Смесители' and p.get('mat') == a[0] for p in P))
         if k == 'nolamp':
             L = [p for p in P if p['cat'] == 'Люстры']; return f"{sum(dict(p.get('sp', [])).get('Лампы в комплекте') == 'без ламп' for p in L)} из {len(L)}"
