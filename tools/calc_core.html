@@ -1,0 +1,55 @@
+<style>
+.o{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:22px;align-items:start}.o h2{font-size:19px;margin:0 0 10px}.o button,.o input,.o select{font:inherit;color:#0E2230}.o button{cursor:pointer}.o :focus-visible{outline:3px solid #F2B705;outline-offset:1px}
+.oc{background:#fff;border:1px solid #DDE6E6;border-radius:12px;padding:16px;margin-bottom:16px}
+.of{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px 14px;align-items:end}.of label,.fl{display:block;font-size:14px;color:#44545F}.of input:not([type=checkbox]),.of select{display:block;width:100%;box-sizing:border-box;border:1px solid #C9D6D7;border-radius:9px;padding:9px 10px;min-height:42px;background:#fff;margin-top:4px}.of .qw{grid-column:1/-1}.of .ck{display:flex;gap:9px;align-items:center;min-height:42px;font-size:15px;color:#0E2230;cursor:pointer}.of .ck input{width:19px;height:19px;accent-color:#007F7A}
+.os{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.os button,.o .bt{background:#fff;border:1px solid #C9D6D7;border-radius:10px;padding:9px 13px;min-height:42px;font-size:15px}.os [aria-pressed=true]{border-color:#007F7A;box-shadow:inset 0 0 0 1px #007F7A;background:#F0F9F8;font-weight:700}.o .bt.y{background:#FFB800;border-color:#FFB800;font-weight:700}
+.on{padding:10px 13px;border-radius:10px;margin:0 0 8px;font-size:15px;line-height:1.4;background:#FFF4D6}.on.r{background:#FBE4E1}.on.g{background:#EAF6F5}
+.o table{border-collapse:collapse;width:100%;font-size:14.500px}.o td{padding:7px 0;border-top:1px solid #EAF0F0;vertical-align:top}.o td+td{text-align:right;padding-left:12px;font-weight:600}
+.sg{font-weight:700;font-size:15px;margin:14px 0 2px}.si{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:9px 0;border-top:1px solid #EAF0F0;font-size:14.500px;line-height:1.35}.si a{color:#00625E}.si small,.o small{color:#5B6B75}.si b{white-space:nowrap}.st{display:flex;justify-content:space-between;font-size:20px;font-weight:700;border-top:2px solid #0E2230;padding-top:10px;margin-top:6px}
+.o .go{width:100%;background:#007F7A;color:#fff;border:0;border-radius:10px;padding:14px;font-weight:700;font-size:17px;margin-top:12px}.o2{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:8px}
+.kg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:520px;overflow:auto;padding:2px}.kc{display:flex;flex-direction:column;text-align:left;background:#fff;border:1px solid #DDE6E6;border-radius:10px;padding:8px;font-size:13px;line-height:1.3;gap:4px}.kc img{width:100%;height:96px;object-fit:contain}.kc b{font-size:15px;margin-top:auto}.kc[aria-pressed=true]{border-color:#007F7A;box-shadow:inset 0 0 0 2px #007F7A;background:#F0F9F8}.kc:hover{border-color:#007F7A}
+#qD svg{display:block;width:100%;height:auto;max-height:560px}
+.or{position:sticky;top:12px}@media(max-width:940px){.o{grid-template-columns:minmax(0,1fr)}.or{position:static}}
+@media print{header,footer,nav,.of2,.np,.ac-b,.ac-w,.o .go,.o2,.o details{display:none!important}.o{display:block}.or{position:static}.oc{border:0;padding:0;break-inside:avoid-page}#qD svg{max-height:110mm}.on{border:1px solid #ccc}}
+</style>
+<script>
+/* общая часть конструкторов: поля, список товаров, корзина, ссылка, печать, заявка в чат */
+const D=/*DATA*/;
+const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]),N=(x,d=0)=>(Math.round(x*10**d)/10**d).toLocaleString("ru-RU"),R=x=>x.toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽",pl=(n,a,b,c)=>n%10==1&&n%100!=11?a:n%10>1&&n%10<5&&(n%100<10||n%100>20)?b:c;
+const HAS=Object.prototype.hasOwnProperty,NAMEQ=(i,q)=>i.q==null?"наличие уточним":i.q<1?"под заказ":i.q<q?"на складе может не хватить, уточним":"";
+/* cfg: key, fields, calc(S), sub(S) — описание для чата, clean(S,raw), after() */
+function APP(cfg){const FD=cfg.fields.filter(f=>f.k),def=()=>{const o={};for(const f of FD)o[f.k]=f.d;return Object.assign(o,cfg.extra?cfg.extra():{})};let S=def(),X=null;
+ const fix=(f,v)=>f.t=="n"?(v=parseFloat(String(v).replace(",",".")),isFinite(v)?Math.min(f.max,Math.max(f.min,Math.round(v/(f.st||1))*(f.st||1))):f.d):f.t=="c"?(v?1:0):HAS.call(f.o,v)?String(v):f.d;
+ const clean=o=>{const n=def();if(o&&typeof o=="object"){for(const f of FD)if(HAS.call(o,f.k))n[f.k]=fix(f,o[f.k]);if(cfg.clean)cfg.clean(n,o)}return n};
+ const HS=location.hash.slice(1);try{S=clean(JSON.parse(HS.length>5?decodeURIComponent(escape(atob(HS.replace(/-/g,"+").replace(/_/g,"/")))):localStorage.getItem("alipo_c_"+cfg.key)||"null"))}catch(e){}
+ if(HS.length>5)history.replaceState(null,"",location.pathname);
+ const opts=f=>typeof f.o=="function"?f.o(S):f.o;
+ function fields(){const P=[["",""]];for(const f of cfg.fields){if(f.show&&!f.show(S))continue;if(f.h){P.push([f.h,""]);continue}const v=S[f.k];P[P.length-1][1]+=
+   f.t=="n"?`<label>${f.l}<input type="number" inputmode="decimal" data-f="${f.k}" value="${+(+v).toFixed(2)}" min="${f.min}" max="${f.max}" step="${f.st||1}"></label>`:
+   f.t=="c"?`<label class="ck"><input type="checkbox" data-f="${f.k}"${v?" checked":""}>${f.l}</label>`:
+   f.t=="g"?`<div class="qw"><span class="fl">${f.l}</span><div class="os">${Object.entries(opts(f)).map(([a,t])=>`<button type="button" data-g="${f.k}" data-x="${a}" aria-pressed="${a==v}">${t}</button>`).join("")}</div></div>`:
+   `<label>${f.l}<select data-f="${f.k}">${Object.entries(opts(f)).map(([a,t])=>`<option value="${a}"${a==v?" selected":""}>${E(t)}</option>`).join("")}</select></label>`}
+  $("qF").innerHTML=P.filter(p=>p[1]).map(p=>(p[0]?`<h2 style="margin:20px 0 10px">${p[0]}</h2>`:"")+`<div class="of">${p[1]}</div>`).join("")}
+ const items=()=>X.G.flatMap(g=>g[1]);
+ function draw(){try{localStorage.setItem("alipo_c_"+cfg.key,JSON.stringify(S))}catch(e){}X=cfg.calc(S);if(X.svg)$("qD").innerHTML=X.svg;$("qW").innerHTML=(X.W||[]).map(w=>`<p class="on${w[1]==1?" r":w[1]==2?" g":""}">${w[0]}</p>`).join("");
+  $("qI").innerHTML=X.I&&X.I.length?`<table>${X.I.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>`:"";let sum=0,no=0;
+  $("qS").innerHTML=X.G.filter(g=>g[1].length).map(g=>`<div class="sg">${g[0]}</div>`+g[1].map(([i,q,t,u])=>{if(i&&i.s){sum+=i.p*q;const w=NAMEQ(i,q);return`<div class="si"><span><a href="/p/${i.u}/" target="_blank" rel="noopener">${E(i.n)}</a>${t?`<br><small>${E(t)}</small>`:""}${w?`<br><small style="color:#9A5B00">${w}</small>`:""}</span><span style="text-align:right">${N(q)} ${u||"шт."}<br><b>${R(i.p*q)}</b></span></div>`}no++;return`<div class="si"><span>${E(i)}${t?`<br><small>${E(t)}</small>`:""}<br><small>подберём по запросу</small></span><span>${N(q,1)} ${u||"шт."}</span></div>`}).join("")).join("")+(sum?`<div class="st"><span>Итого</span><span>${R(sum)}</span></div>`:"")+(no?`<small>Без позиций, которые подбираем по запросу.</small>`:"");
+  $("qB").hidden=!sum;if(X.pick!=null)$("qK").innerHTML=X.pick;if(cfg.after)cfg.after(S,X)}
+ const all=()=>{fields();draw()},say=t=>{$("qM").textContent=t},url=()=>location.origin+location.pathname+"#"+btoa(unescape(encodeURIComponent(JSON.stringify(S)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+ const text=()=>cfg.title+"\n"+(X.T||[]).join("\n")+"\n"+(X.I||[]).map(r=>r[0]+": "+String(r[1]).replace(/<[^>]*>/g,"")).join("\n")+"\n\n"+items().map(([i,q,t,u])=>`${i&&i.s?i.n:i}: ${N(q,1)} ${u||"шт."}`).join("\n");
+ const copy=(t,m)=>navigator.clipboard?navigator.clipboard.writeText(t).then(()=>say(m),()=>say("Браузер не дал скопировать.")):say("Браузер не дал скопировать.");
+ document.querySelector(".o").addEventListener("change",e=>{const k=e.target.dataset.f;if(!k)return;const f=FD.find(f=>f.k==k);S[k]=f.t=="s"?e.target.value:fix(f,f.t=="c"?e.target.checked:e.target.value);if(cfg.on)cfg.on(S,k);all()});
+ document.querySelector(".o").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;if(d.g){S[d.g]=d.x;if(cfg.on)cfg.on(S,d.g);all();return}if(d.set){S[d.set]=d.x;if(cfg.on)cfg.on(S,d.set);const t=$("qK").querySelector(".kg"),y=t?t.scrollTop:0;draw();const n=$("qK").querySelector(".kg");if(n)n.scrollTop=y;return}
+  if(d.a=="cart"){let c={};try{c=JSON.parse(localStorage.getItem("alipo_cart2")||"{}")||{}}catch(e){}for(const[i,q]of items())if(i&&i.s)c[i.s]=(c[i.s]||0)+Math.ceil(q);try{localStorage.setItem("alipo_cart2",JSON.stringify(c))}catch(e){say("Браузер не дал сохранить корзину.");return}location.href="/#cart"}
+  else if(d.a=="copy")copy(text(),"Список скопирован.");else if(d.a=="link")copy(url(),"Ссылка скопирована: по ней откроется этот же расчёт.");else if(d.a=="print")print();
+  else if(d.a=="chat"){const o=document.querySelector(".ac-b"),t=document.querySelector(".ac-f textarea");if(!o||!t)return copy(text(),"Чат не открылся. Список скопирован, пришлите его на info@alipo.ru.");const m=text();o.click();t.value=m.length>1900?m.slice(0,1850)+"\n… не поместилось":m;t.dispatchEvent(new Event("input"));say("Проверьте текст в чате, добавьте вопрос и нажмите «Отправить».")}
+  else if(cfg.act)cfg.act(d,S,{draw,all,say})});
+ all();const A={get S(){return S},set S(v){S=v},get X(){return X},draw,all,say,clean};window.__c=A;return A}
+/* карточки с фото для выбора товара */
+const CARD=(L,cur,key,sub)=>`<div class="kg">${L.map(i=>`<button type="button" class="kc" data-set="${key}" data-x="${E(i.s)}" aria-pressed="${i.s==cur}">${i.i?`<img src="https://img.alipo.ru/${encodeURIComponent(i.s)}/1.jpg" alt="" loading="lazy" onerror="this.remove()">`:""}<span>${E(i.n)}</span><small>${sub(i)}</small><b>${R(i.p)}</b></button>`).join("")}</div>`;
+/* чертёж: размерные линии */
+const TX=(x,y,t,s=14,a="middle",e="")=>`<text x="${x}" y="${y}" font-size="${s}" text-anchor="${a}" fill="#0E2230" ${e}>${t}</text>`,DH=(a,b,y,t,s=14)=>`<path d="M${a} ${y}H${b}M${a} ${y-5}v10M${b} ${y-5}v10" stroke="#5B6B75"/>`+TX((a+b)/2,y-6,t,s),DV=(a,b,x,t,s=14)=>`<path d="M${x} ${a}V${b}M${x-5} ${a}h10M${x-5} ${b}h10" stroke="#5B6B75"/>`+TX(x-6,(a+b)/2,t,s,"middle",`transform="rotate(-90 ${x-6} ${(a+b)/2})"`);
+</script>
+<div class="o"><div><div class="oc np" id="qF"></div><div class="oc"><h2 id="qH">Чертёж</h2><div id="qD"></div><div id="qE"></div></div><div class="oc np" id="qC"><h2 id="qCt">Выберите модель</h2><div id="qK"></div></div></div>
+<aside class="or"><div class="oc"><h2>Результат</h2><div id="qW" aria-live="polite"></div><div id="qI"></div><div id="qS"></div><div id="qB"><button type="button" class="go" data-a="cart">Добавить всё в корзину</button></div><div class="o2"><button type="button" class="bt" data-a="copy">Копировать</button><button type="button" class="bt" data-a="link">Ссылка</button><button type="button" class="bt" data-a="print">Печать</button><button type="button" class="bt" data-a="chat">Спросить</button></div><p style="margin:10px 0 0"><small id="qM" role="status">Цены и наличие на сегодня.</small></p></div></aside></div>
+<!--PAGE-->
